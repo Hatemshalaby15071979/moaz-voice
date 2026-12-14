@@ -16,6 +16,18 @@ visual fallback.
 
 **https://hatemshalaby15071979.github.io/moaz-voice/**
 
+### Windows — one-click download
+Download **`MoazVoice-Windows.zip`** from the
+[latest release](https://github.com/Hatemshalaby15071979/moaz-voice/releases/latest),
+unzip, and double-click **`Moaz Voice.bat`**. It opens the app in the default
+browser with everything embedded (app + Arabic audio + icons) — no installer,
+no server, no account, no internet required for the core. Rebuild with
+`python3 tools/build_windows.py`.
+
+### Android
+See [ANDROID-PLAN.md](ANDROID-PLAN.md). Fastest free path: open the HTTPS URL
+in Android Chrome → menu → **Install app** (PWA, offline-ready).
+
 Installable PWA on Android/iOS (Chrome/Edge) — add to home screen. GitHub Pages
 serves HTTPS, so the microphone works on mobile data too. Every push to `master`
 runs CI (logic tests + real-browser E2E + lint) and then auto-deploys (see

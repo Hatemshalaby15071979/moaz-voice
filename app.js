@@ -134,6 +134,8 @@ function toast(msg, ms = 3200){
 const VOICE = { manifest: null, audio: null, failed: false, lastLine: '' };
 
 async function loadVoice(){
+  // Single-file Windows build embeds the manifest + audio as data URIs.
+  if (window.__EMBEDDED_VOICE__) { VOICE.manifest = window.__EMBEDDED_VOICE__; return; }
   try {
     const r = await fetch('voice/manifest.json', { cache: 'force-cache' });
     if (r.ok) VOICE.manifest = await r.json();
@@ -216,7 +218,7 @@ function neuralSpeak(text, onDone, fallback){
 function playClip(file, onDone){
   if (!file) { if (onDone) onDone(); return; }
   const a = VOICE.audio || (VOICE.audio = new Audio());
-  a.src = 'voice/clips/' + file;
+  a.src = file && file.indexOf('data:') === 0 ? file : 'voice/clips/' + file;
   a.playbackRate = Number(state.voiceRate) || 0.9;
   a.onended = () => { if (onDone) onDone(); };
   a.onerror = () => { VOICE.failed = true; if (onDone) onDone(); };
