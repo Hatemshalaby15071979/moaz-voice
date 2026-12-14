@@ -73,6 +73,8 @@ function defaultState() {
     voicePitch: 1.0,
     ttsEngine: 'auto', // auto | browser | google
     gemKey: '',
+    gemModel: 'auto',      // auto = try FREE_MODELS in order
+    activeModel: '',       // last model that actually answered
     campaign: { dailyBudget: 1500, spentToday: 0, replyMin: 0, status: 'ACTIVE', loopCycle: 0 },
     plan: JSON.parse(JSON.stringify(PLAN_PHASES)),
     leads: [
@@ -257,50 +259,92 @@ function fullPlan(){
   ].join(' ');
 }
 
-/* ---------- Gemini layer (visible, never silent) ---------- */
+/* ---------- Gemini layer (visible, never silent, FREE tier only) ----------
+   Documented 2026-12-14: gemini-2.5-flash is deprecated and returns 404 for
+   new users. All models below have a genuine free tier (no credit card) per
+   https://ai.google.dev/gemini-api/docs/pricing. We try them in order until
+   one answers, so a retired/limited model can never leave Moaz stuck. */
+const FREE_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+let lastModelError = '';
+
+async function geminiCall(key, prompt, modelList){
+  const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] });
+  const tried = [];
+  for (const model of modelList) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }
+      );
+      if (res.ok) {
+        const d = await res.json();
+        const parts = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+        const text = parts && parts[0] && parts[0].text;
+        if (text) { lastModelError = ''; return { ok: true, text: text.trim(), model, tried }; }
+        tried.push(model + ': فارغ');
+        continue;
+      }
+      const body = await res.text();
+      tried.push(model + ': HTTP ' + res.status);
+      if (res.status === 403 || res.status === 400) {
+        lastModelError = `المفتاح مرفوض (HTTP ${res.status}) — ${body.slice(0, 120)}`;
+        return { ok: false, status: res.status, error: lastModelError, tried };
+      }
+      lastModelError = tried.join(' | ');
+    } catch (e) {
+      tried.push(model + ': شبكة');
+      lastModelError = 'فشل الشبكة: ' + e.message;
+    }
+  }
+  return { ok: false, error: lastModelError || 'كل الموديلات فشلت', tried };
+}
+
+function modelList(){
+  const chosen = state.gemModel;
+  return chosen && chosen !== 'auto' ? [chosen] : FREE_MODELS;
+}
+function explainFailure(r){
+  if (!r) return 'حصلت مشكلة غير معروفة.';
+  if (r.status === 429) return 'الحد المجاني اليومي خلص يا Moaz — جرّب بكرة أو غيّر الموديل من القائمة. مفيش بطاقة مطلوبة.';
+  if (r.status === 403 || r.status === 400) return 'المفتاح ده مش شغال يا Moaz. استخدم مفتاح مجاني من aistudio.google.com/app/apikey (بدون بطاقة ائتمان) وتأكد إنه مش من مشروع Google Cloud بيطلب فوترة.';
+  return 'الموديلات المتاحة كلها رفضت الطلب يا Moaz — جرّب موديل تاني من القائمة أو جرّب بكرة. (التطبيق مش محتاج بطاقة.)';
+}
+
 function agentStatus(){
   const el = document.getElementById('aiStatus');
-  const ok = !!state.gemKey;
-  el.textContent = ok ? 'Gemini متصل' : 'غير متصل — يمشي بالنوايا الجاهزة';
+  if (!el) return;
+  const ok = !!(state.gemKey && state.activeModel);
+  el.textContent = ok ? `متصل · ${state.activeModel}` : (state.gemKey ? 'مفتاح محفوظ — لم يختبر' : 'غير متصل — يمشي بالنوايا الجاهزة');
   el.className = 'chip ' + (ok ? 'ok-bg' : 'warn-bg');
 }
+
 async function testConnection(){
   const out = document.getElementById('connResult');
   const key = document.getElementById('gemKey').value.trim();
   out.className = 'conn-box info-bg';
-  out.textContent = '... بيتحقق من الاتصال دلوقتي يا Moaz';
+  out.textContent = '... بيتحقق من الاتصال دلوقتي يا Moaz (جرّب الموديلات المجانية بالدور)';
   if (!key) {
     out.className = 'conn-box bad-bg';
-    out.textContent = '✗ مفيش مفتاح. امسح من الخطوة 1–3 اللي فوق (aistudio.google.com/app/apikey).';
-    speak('الوصلة مش مكملة يا Moaz. افتح إعدادات، احصل على مفتاح Gemini من Google AI Studio، حطه هنا، وبعدين اضغط اختبر الاتصال.', true);
+    out.textContent = '✗ مفيش مفتاح. امسح من الخطوة 1–3 اللي فوق (aistudio.google.com/app/apikey) — المفتاح المجاني ما بيطلبش بطاقة.';
+    speak('الوصلة مش مكملة يا Moaz. افتح إعدادات، احصل على مفتاح Gemini مجاني من Google AI Studio، حطه هنا، وبعدين اضغط اختبر الاتصال.', true);
     return;
   }
   state.gemKey = key;
-  try {
-    const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'قول "مرحبًا يا Moaz" في كلمة واحدة.' }] }] });
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }
-    );
-    if (!res.ok) {
-      const err = await res.text();
-      out.className = 'conn-box bad-bg';
-      out.textContent = `✗ فاشل — HTTP ${res.status}. ${err.slice(0, 160)}`;
-      speak('اتصال Gemini فشل يا Moaz. راجع المفتاح أو الشبكة.', true);
-      return;
-    }
-    const d = await res.json();
-    const txt = (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text) || 'بدون رد';
-    out.className = 'conn-box ok-bg';
-    out.textContent = `✓ متصل بنجاح — النموذج رد: "${txt}"`;
-    agentStatus(); save();
-    toast('Gemini اتصل بنجاح يا Moaz ✓');
-    speak('تم يا Moaz. الوكيل دلوقتي بيفكر في أي سؤال. اتكلم معايا براحتك.', true);
-  } catch (e) {
+  const r = await geminiCall(key, 'قل "مرحبًا يا Moaz" في كلمة واحدة.', modelList());
+  if (!r.ok) {
     out.className = 'conn-box bad-bg';
-    out.textContent = '✗ فشل الشبكة: ' + e.message;
-    speak('اتصال Gemini فشل يا Moaz بسبب الشبكة.', true);
+    out.textContent = '✗ ' + explainFailure(r) + '\nالمحاولات: ' + r.tried.join(' | ');
+    state.activeModel = '';
+    agentStatus(); save();
+    speak('اتصال Gemini فشل يا Moaz. ' + explainFailure(r), true);
+    return;
   }
+  state.activeModel = r.model;
+  out.className = 'conn-box ok-bg';
+  out.textContent = `✓ متصل يا Moaz — الموديل: ${r.model} (مجاني، بدون بطاقة). النموذج رد: "${r.text.slice(0, 80)}"`;
+  agentStatus(); save();
+  toast('Gemini اتصل بنجاح يا Moaz ✓');
+  speak(`تم يا Moaz. الوكيل شغال على ${r.model} مجانًا بدون بطاقة. اتكلم معايا براحتك.`, true);
 }
 
 async function geminiAsk(userText){
@@ -311,17 +355,11 @@ async function geminiAsk(userText){
 الحدود: CPL ${KB.cplBand[0]}–${KB.cplBand[1]} جنيه، رد واتساب أقل من ${KB.slaMin} دقيقة، CPQL أقل من ${KB.cpqlMax}، توسيع +${Math.round(KB.scale * 100)}% بعد 3 أيام.
 الهاتف الأساسي: ${KB.phone}.
 سياق سوق 2027: تضخم ${KB.benchmark.inflation2025} (2025) → ${KB.benchmark.imfInflation2027} (2027)، نمو ${KB.benchmark.imfGrowth2027}، الجنيه ${KB.benchmark.egpUsd} دولار، شهادة بنكية ${KB.benchmark.cdeRate}.`;
-  try {
-    const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: sys + '\n\nMoaz بيسأل: ' + userText }] }] });
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.gemKey)}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }
-    );
-    if (!res.ok) return null;
-    const d = await res.json();
-    const p = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
-    return p && p[0] && p[0].text ? p[0].text.trim() : null;
-  } catch (e) { return null; }
+  const r = await geminiCall(state.gemKey, sys + '\n\nMoaz بيسأل: ' + userText, modelList());
+  if (r.ok) { state.activeModel = r.model; agentStatus(); save(); return r.text; }
+  state.activeModel = ''; agentStatus(); save();
+  geminiAsk.lastError = explainFailure(r);
+  return null;
 }
 
 async function askAgent(userText){
@@ -355,7 +393,7 @@ async function askAgent(userText){
 
   // visible fallback (no key or API failure)
   if (state.gemKey) {
-    pushChat('agent', '⚠️ Gemini ما ردش يا Moaz (خطأ HTTP أو شبكة). هجاوبك بالنوايا الجاهزة.', true);
+    pushChat('agent', '⚠️ ' + (geminiAsk.lastError || 'Gemini ما ردش يا Moaz') + ' — هجاوبك دلوقتي بالنوايا الجاهزة (شغالة بدون إنترنت).', true);
   }
   let local;
   if (lower.includes('lead') || lower.includes('عميل') || lower.includes('فلوس') || lower.includes('money')) {
@@ -558,6 +596,8 @@ function applyA11y(){
   const tr = document.getElementById('rateR'); tr.value = state.voiceRate; document.getElementById('rateV').textContent = state.voiceRate;
   const pr = document.getElementById('pitchR'); pr.value = state.voicePitch; document.getElementById('pitchV').textContent = state.voicePitch;
   document.getElementById('gemKey').value = state.gemKey;
+  const ms = document.getElementById('gemModel');
+  if (ms) ms.value = state.gemModel || 'auto';
   document.getElementById('ttsEngine').value = state.ttsEngine;
   const note = document.getElementById('voiceNote');
   if (state.voiceLang === 'ar-EG' && !browserHasArabicVoice()) {
@@ -621,7 +661,8 @@ on('btnShowKey', 'click', () => {
   const el = document.getElementById('gemKey');
   el.type = el.type === 'password' ? 'text' : 'password';
 });
-on('gemKey', 'input', e => { state.gemKey = e.target.value.trim(); save(); agentStatus(); });
+on('gemKey', 'input', e => { state.gemKey = e.target.value.trim(); state.activeModel = ''; save(); agentStatus(); });
+on('gemModel', 'change', e => { state.gemModel = e.target.value; state.activeModel = ''; save(); agentStatus(); });
 
 on('ttsEngine', 'change', e => { state.ttsEngine = e.target.value; save(); applyA11y(); });
 on('vLang', 'change', e => { state.voiceLang = e.target.value; save(); applyA11y(); speak(e.target.value === 'ar-EG' ? 'تم تفعيل الصوت بالعربي المصري يا Moaz.' : 'تم التبديل للإنقليزي يا Moaz.', true); });

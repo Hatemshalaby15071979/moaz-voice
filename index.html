@@ -354,20 +354,22 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
   <section id="tab-settings">
     <div class="card" style="border-color:var(--teal)">
       <h2 style="color:var(--teal);font-weight:900;font-size:1.05em">⚙️ الإعدادات — اربط الوكيل بالذكاء الاصطناعي</h2>
-      <p class="muted">عشان الوكيل يفكر في أي سؤال جديد (مش بس النوايا الجاهزة)، محتاج مفتاح Gemini API. الخطوات 3 دقايق، والزر تحت بيأكد لك إن الاتصال شغال فعلًا — مش كلام في الهوا.</p>
+      <p class="muted">عشان الوكيل يفكر في أي سؤال جديد (مش بس النوايا الجاهزة)، محتاج مفتاح Gemini API. الخطوات 3 دقايق، والزر تحت بيأكد لك إن الاتصال شغال فعلًا — مش كلام في الهوا.<br><b class="ok">الخطة المجانية (Free tier) شغالة بدون بطاقة ائتمان أو أي دفع.</b></p>
 
       <div class="step">
         <div class="n">1</div>
         <div class="tx">
           <b>افتح Google AI Studio (مجانًا بحسابك):</b><br>
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a><br>
+          <span class="muted">سجّل بحساب Google وسير بسيط — مش هيسألك عن بطاقة. لو طلب "Upgrade / Billing"، ارجع لصفحة AI Studio نفسها واعمل API key من هناك (مش من Google Cloud).</span>
         </div>
       </div>
       <div class="step">
         <div class="n">2</div>
         <div class="tx">
           <b>اضغط "Create API key"</b> — هتلاقي المفتاح يبدأ بـ <span class="tabular">AIza...</span><br>
-          <b>انسخه كامل</b> (Ctrl+C). مفيش حد غيرك يقدر يشوفه على جهازك.
+          <b>انسخه كامل</b> (Ctrl+C). مفيش حد غيرك يقدر يشوفه على جهازك.<br>
+          <span class="muted">ملاحظة: الموديل القديم <span class="tabular">gemini-2.5-flash</span> اتوقف (404). التطبيق بجرّب موديلات مجانية أحدث بالدور تلقائيًا.</span>
         </div>
       </div>
       <div class="step">
@@ -377,11 +379,21 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
           <div style="margin-top:8px">
             <input id="gemKey" type="password" class="inp tabular" placeholder="AIza..." autocomplete="off" />
           </div>
+          <div style="margin-top:8px">
+            <span class="lbl">موديل الذكاء (كلهم مجانيين بدون بطاقة)</span>
+            <select id="gemModel" class="inp">
+              <option value="auto">تلقائي — جرّب الموديلات المجانية بالدور (موصى به)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen — الأحدث، مجاني</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — الأسرع، مجاني</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash — مجاني</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash — مجاني</option>
+            </select>
+          </div>
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
             <button id="btnConn" class="btn-primary">✅ اختبر الاتصال دلوقتي</button>
             <button id="btnShowKey" class="btn-sm">👁️ عرض المفتاح</button>
           </div>
-          <div id="connResult" class="conn-box muted" style="margin-top:10px">ماتعملش اختبار اتصال لسه.</div>
+          <div id="connResult" class="conn-box muted" style="margin-top:10px">ماتعملش اختبار اتصال لسه. المفتاح المجاني ما بيطلبش بطاقة.</div>
         </div>
       </div>
       <div class="muted small" style="margin-top:8px">

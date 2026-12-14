@@ -66,6 +66,19 @@ Always available (no API key, no network):
    approve) offline, and shows a visible ⚠️ when a deeper question can't
    reach Gemini — never a silent dead-end.
 
+### Why the API key failed before (and what changed)
+Google retired `gemini-2.5-flash` — new keys get **HTTP 404 "model no longer
+available to new users"** (confirmed from Google's live model docs, Dec 2026).
+The app now:
+- uses a **free-tier model fallback chain**: `gemini-4-hydrogen` →
+  `gemini-3.5-flash-lite` → `gemini-3.8-flash` → `gemini-3.6-flash` (all have a
+  genuine free tier with **no credit card**, per Google's pricing page).
+- tries each in order and shows exactly which model answered, or a translated
+  error (429 = free daily limit reached, 403 = bad key) with guidance.
+- has a model selector in Settings if Moaz wants to force one specific model.
+The built-in campaign intents (brief / stand / next step / plan / 2027 market)
+still work with **no key at all**.
+
 ## Files
 
 ```
@@ -83,8 +96,8 @@ package.json / netlify.toml / .github/workflows/ci.yml   devops
 ## DevOps
 
 ```bash
-node test/run-tests.js                  # 10 logic checks
-python3 test/e2e.py http://localhost:8000  # 18 real-browser checks (Chrome/Playwright)
+node test/run-tests.js                  # 15 logic checks (incl. model fallback)
+python3 test/e2e.py http://localhost:8000  # 21 real-browser checks (Chrome/Playwright)
 npx eslint app.js sw.js                 # lint (browser env, no config file needed)
 python3 -m http.server 8000             # run locally
 git push origin master                  # CI + auto-deploy to the live URL above

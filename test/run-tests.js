@@ -39,13 +39,14 @@ global.prompt = () => null;
 global.addEventListener = () => {};
 
 // expose internals for tests
-const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES };\n';
+const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure };\n';
 (0, eval)(patched);
 const nv = globalThis.__nv;
 
 let passed = 0, failed = 0;
+const asyncTests = [];
 function t(name, fn) {
-  try { fn(); passed++; console.log('  ✓ ' + name); }
+  try { const r = fn(); if (r && typeof r.then === 'function') asyncTests.push([name, fn]); else { passed++; console.log('  ✓ ' + name); } }
   catch (e) { failed++; console.error('  ✗ ' + name + '\n      ' + e.message); }
 }
 
@@ -114,5 +115,63 @@ t('marketContext(): addresses Moaz + cites inflation & CD rate', () => {
   assert.match(m, /18\.75/);
 });
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+
+// ---- Gemini free-tier model fallback tests ----
+t('FREE_MODELS: no deprecated gemini-2.5-flash', () => {
+  assert.ok(nv.FREE_MODELS.length >= 2);
+  assert.ok(!nv.FREE_MODELS.some(m => m.includes('2.5-flash')));
+});
+
+t('geminiCall(): falls back after 404 to a working free model', async () => {
+  const orig = global.fetch;
+  let n = 0;
+  global.fetch = () => {
+    n++;
+    if (n === 1) return Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('{"error":{"message":"model no longer available"}}') });
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({ candidates: [{ content: { parts: [{ text: 'متصل يا Moaz' }] } }] }) });
+  };
+  try {
+    const r = await nv.geminiCall('AIzaFAKE', 'test', ['gemini-2.5-flash', nv.FREE_MODELS[0]]);
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(r.model, nv.FREE_MODELS[0]);
+    assert.strictEqual(r.text, 'متصل يا Moaz');
+    assert.ok(r.tried[0].includes('404'));
+  } finally { global.fetch = orig; }
+});
+
+t('geminiCall(): all models 404 -> ok:false, no silent success', async () => {
+  const orig = global.fetch;
+  global.fetch = () => Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('{"error":{"message":"gone"}}') });
+  try {
+    const r = await nv.geminiCall('AIzaFAKE', 'test', nv.FREE_MODELS);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(r.tried.length, nv.FREE_MODELS.length);
+  } finally { global.fetch = orig; }
+});
+
+t('geminiCall(): 403 key failure stops immediately', async () => {
+  const orig = global.fetch;
+  let calls = 0;
+  global.fetch = () => { calls++; return Promise.resolve({ ok: false, status: 403, text: () => Promise.resolve('bad key') }); };
+  try {
+    const r = await nv.geminiCall('BADKEY', 'test', nv.FREE_MODELS);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(r.status, 403);
+    assert.strictEqual(calls, 1);
+  } finally { global.fetch = orig; }
+});
+
+t('explainFailure(): 429 tells Moaz free limit, no card needed', () => {
+  const m = nv.explainFailure({ status: 429 });
+  assert.match(m, /مجاني/);
+  assert.match(m, /بطاقة/);
+});
+
+(async () => {
+  for (const [name, fn] of asyncTests) {
+    try { await fn(); passed++; console.log('  ✓ ' + name); }
+    catch (e) { failed++; console.error('  ✗ ' + name + '\n      ' + e.message); }
+  }
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

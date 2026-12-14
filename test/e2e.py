@@ -56,6 +56,10 @@ with sync_playwright() as p:
     link = page.locator('a[href*="aistudio.google.com"]').first.get_attribute("href")
     check("Settings has live Google AI Studio link", bool(link and "aistudio.google.com/app/apikey" in link), link)
     check("Settings has API key paste field", page.locator("#gemKey").is_visible())
+    check("Settings has free-model selector", page.locator("#gemModel").is_visible())
+    model_opts = page.locator("#gemModel option").all_text_contents()
+    check("model selector offers free models only", any("gemini-4-hydrogen" in o for o in model_opts) and not any("2.5-flash" in o for o in model_opts), model_opts[:3])
+    check("Settings says no card needed", "بطاقة" in page.locator("#tab-settings").inner_text())
     check("Settings has connection test button", "اختبر" in page.locator("#btnConn").inner_text())
 
     page.click("#btnConn")
