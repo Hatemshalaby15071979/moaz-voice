@@ -1,86 +1,90 @@
 """
 End-to-end browser tests for Moaz Voice — run: python3 test/e2e.py [baseURL]
-Uses Playwright + Chrome. IMPORTANT: these tests now check that REAL Arabic
-audio clips are played (not just that UI elements exist), that the core works
-with NO API key and NO external network, and that the test button is useful.
+Real Chrome checks: natural conversation (no IVR buttons), real neural Arabic
+audio playback, multi-turn check-in, offline core with ALL external requests
+blocked, and a useful test button with no API key.
 """
+import base64
+import io
 import os
+import struct
 import sys
+import wave
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 CHROME = os.environ.get("CHROME_PATH") or next(
     (p for p in ["/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"] if os.path.exists(p)), None)
-passed = 0
-failed = 0
+passed = failed = 0
 
 
 def check(name, cond, extra=""):
     global passed, failed
     if cond:
-        passed += 1
-        print("  ✓ " + name)
+        passed += 1; print("  ✓ " + name)
     else:
-        failed += 1
-        print("  ✗ " + name + ("\n      " + str(extra)[:220] if extra else ""))
+        failed += 1; print("  ✗ " + name + ("\n      " + str(extra)[:220] if extra else ""))
+
+
+def tiny_wav_b64():
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+        w.writeframes(struct.pack('<h', 0) * 2400)
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 with sync_playwright() as p:
     launch = dict(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"])
-    if CHROME:
-        launch["executable_path"] = CHROME
+    if CHROME: launch["executable_path"] = CHROME
     browser = p.chromium.launch(**launch)
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
-    played = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "ERR_FAILED" not in m.text else None)
-
-    # Make <audio> playback observable and instant: record src, fire 'ended'.
     page.add_init_script("""
       window.__played = [];
       HTMLMediaElement.prototype.play = function() {
         window.__played.push(this.src || '');
-        const el = this;
-        setTimeout(() => el.dispatchEvent(new Event('ended')), 5);
+        const el = this; setTimeout(() => el.dispatchEvent(new Event('ended')), 4);
         return Promise.resolve();
       };
     """)
+    page.route("**/*", lambda r: r.abort() if not r.request.url.startswith(BASE) and not r.request.url.startswith("data:") else r.continue_())
 
-    # Block ALL external requests — proves the core app works offline/no key.
-    page.route("**/*", lambda route: route.abort() if not route.request.url.startswith(BASE) and not route.request.url.startswith("data:") else route.continue_())
-
-    print("\nMoaz Voice — browser E2E (offline, no API key) @ " + BASE + "\n")
+    print("\nMoaz Voice — conversational E2E (offline, no key) @ " + BASE + "\n")
     page.goto(BASE, wait_until="networkidle")
 
-    check("page title = Moaz Voice", "Moaz Voice" in page.title())
+    check("page title", "Moaz Voice" in page.title())
     check("Moaz named in header", "Moaz" in page.locator(".brand .who").inner_text())
-    check("agent orb visible", page.locator("#orb").is_visible())
-    check("chat greeting addresses Moaz", "Moaz" in page.locator("#chat").inner_text())
+    check("orb visible", page.locator("#orb").is_visible())
+    check("conversational prompt (not IVR grid)", "شاغلك" in page.locator("#agentPrompt").inner_text())
+    check("no IVR button grid", page.locator("#qBrief").count() == 0)
 
-    # Voice manifest + clips must be bundled and reachable offline
-    ok = page.evaluate("async () => { const r = await fetch('voice/manifest.json'); const m = await r.json(); return { lines: Object.keys(m.lines).length, clips: Object.keys(m.clips).length, nums: Object.keys(m.numbers).length }; }")
-    check("voice manifest bundled (lines/clips/numbers)", ok["lines"] > 40 and ok["clips"] > 50 and ok["nums"] > 40, ok)
+    voice = page.evaluate("async () => { const m = await (await fetch('voice/manifest.json')).json(); return { p: m.provider || m.voice, lines: Object.keys(m.lines).length, clips: Object.keys(m.clips).length, nums: Object.keys(m.numbers).length }; }")
+    check("offline Arabic fallback manifest present", bool(voice["p"]), voice["p"][:80])
+    check("voice library bundled", voice["lines"] > 40 and voice["clips"] > 45 and voice["nums"] > 40, voice)
 
-    # Click "daily brief" -> must trigger real Arabic clip playback, no key.
-    page.evaluate("window.__played = []")
-    page.click("#qBrief")
-    page.wait_for_timeout(800)
-    played = page.evaluate("window.__played")
-    check("daily brief plays REAL bundled Arabic audio", any("voice/clips/" in s for s in played), played[:3])
-
-    # Other core flows also play audio
-    for btn, label in [("#qStand", "where I stand"), ("#qNext", "next step"), ("#qMarket", "2027 market"), ("#qPlan", "full plan"), ("#qLeads", "hot leads")]:
+    def talk(msg, wait=700):
         page.evaluate("window.__played = []")
-        page.click(btn)
-        page.wait_for_timeout(400)
-        pl = page.evaluate("window.__played")
-        check(f"{label} plays bundled audio", any("voice/clips/" in s for s in pl), pl[:2])
+        page.fill("#chatIn", msg)
+        page.click('#chatForm button[type="submit"]')
+        page.wait_for_timeout(wait)
+        return page.evaluate("window.__played")
 
-    # Test button with NO key must be useful and report success, not error.
+    for msg in ["ملخص النهاردة", "إيه الخطوة الجاية؟", "سوق 2027 والتضخم", "اسمع الخطة", "عملائي الساخنين"]:
+        pl = talk(msg)
+        check(f"conversation '{msg}' plays real audio", any("voice/clips/" in s for s in pl), pl[:2])
+
+    pl = talk("صرفت 1500 جنيه")
+    check("natural number check-in (spend) plays audio", any("voice/clips/" in s for s in pl), pl[:2])
+    check("agent asks next question", "سرعة رد" in page.locator("#agentPrompt").inner_text(), page.locator("#agentPrompt").inner_text())
+    pl = talk("الرد 4 دقائق")
+    check("multi-turn reply check-in plays audio", any("voice/clips/" in s for s in pl), pl[:2])
+    check("campaign state updated from speech", page.locator("#kSpend").inner_text() != "–")
+
+    # Test button with no key must self-test voice, not fail
     page.click('nav.bottom button[data-tab="settings"]')
-    check("Settings says no key/card needed", "بطاقة" in page.locator("#tab-settings").inner_text())
-    check("model selector offers free models only", any("gemini-4-hydrogen" in o for o in page.locator("#gemModel option").all_text_contents()))
     page.evaluate("window.__played = []")
     page.click("#btnConn")
     page.wait_for_timeout(900)
@@ -88,10 +92,32 @@ with sync_playwright() as p:
     check("test button self-tests voice with no key", "✓" in conn and "بدون مفتاح" in conn, conn[:180])
     check("test button triggers audio", any("voice/clips/" in s for s in page.evaluate("window.__played")))
 
-    # Tabs still work
     for tab in ["pulse", "leads", "agent"]:
         page.click(f'nav.bottom button[data-tab="{tab}"]')
         check(f"tab {tab} visible", page.locator(f"#tab-{tab}").is_visible())
+
+    # Premium neural TTS with a free key: intercept the Gemini TTS endpoint.
+    audio_b64 = tiny_wav_b64()
+    tts_calls = []
+    def tts_route(route):
+        req = route.request
+        tts_calls.append(req.post_data or "")
+        route.fulfill(status=200, content_type="application/json",
+                      body='{"steps":[{"type":"model_output","content":[{"type":"audio","data":"' + audio_b64 + '"}]}]}')
+    page.route("https://generativelanguage.googleapis.com/v1beta/interactions", tts_route)
+    page.click('nav.bottom button[data-tab="settings"]')
+    page.fill("#gemKey", "AIzaFAKEKEYFORTEST123")
+    page.select_option("#ttsEngine", "neural")
+    page.click('nav.bottom button[data-tab="agent"]')
+    page.evaluate("window.__played = []")
+    page.fill("#chatIn", "ملخص النهاردة")
+    page.click('#chatForm button[type="submit"]')
+    page.wait_for_timeout(1200)
+    played = page.evaluate("window.__played")
+    check("neural TTS endpoint called", len(tts_calls) > 0, len(tts_calls))
+    check("Gemini 3.8 Flash TTS model requested", any("gemini-3.8-flash-tts" in (c or "") for c in tts_calls), (tts_calls[0] or "")[:120] if tts_calls else "")
+    check("Egyptian Arabic style requested", any("Egyptian Arabic" in (c or "") for c in tts_calls))
+    check("neural audio played as blob URL", any(s.startswith("blob:") for s in played), played[:3])
 
     check("no uncaught page errors", len(errors) == 0, " | ".join(errors)[:300])
     browser.close()

@@ -257,20 +257,16 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
         <span class="mic" aria-hidden="true">🎙️</span>
         <span class="lbl" id="orbLbl">اضغط وتكلم</span>
       </button>
-      <p class="muted" style="margin-top:-6px">اتكلم بالعربي المصري — الوكيل هيسمعك ويرد عليك بصوت.</p>
-      <div class="qacts" style="margin-top:12px">
-        <button id="qStand"><span class="em">📍</span>أين أقف دلوقتي؟</button>
-        <button id="qNext"><span class="em">⏭️</span>إيه الخطوة الجاية؟</button>
-        <button id="qBrief"><span class="em">🔊</span>ملخص يومي يا Moaz</button>
-        <button id="qPlan"><span class="em">📚</span>اسمع الخطة كاملة</button>
-        <button id="qMarket"><span class="em">📊</span>سوق 2027: التضخم والأسعار</button>
-        <button id="qLeads"><span class="em">🔥</span>عملائي الساخنين دلوقتي</button>
+      <div id="agentPrompt" class="conn-box teal-bg" style="margin-top:2px;font-size:1.05em;font-weight:800">
+        قولي يا موز، إيه اللي شاغلك في الحملة دلوقتي؟
       </div>
+      <p class="muted" style="margin-top:8px">دا كلام عادي — قولي اللي في بالك بالعامية، وهسمعك وأرد عليك بصوت طبيعي.<br>
+        لو حابب تبدأ بسرعة، قول: <b>"ملخص النهاردة"</b> أو <b>"إيه الخطوة الجاية؟"</b></p>
     </div>
 
     <div class="card">
       <div class="shead">
-        <h2>محادثة Moaz والوكيل</h2>
+        <h2>كلامنا يا Moaz</h2>
         <button id="replay" class="btn-sm">🔊 اعرض الأخيرة</button>
       </div>
       <div id="chat"></div>
@@ -410,7 +406,8 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
         <div>
           <span class="lbl">مصدر الصوت العربي</span>
           <select id="ttsEngine" class="inp">
-            <option value="bundled">ملفات عربية محمّلة — شغالة بدون إنترنت أو مفتاح (موصى به)</option>
+            <option value="neural">Gemini 3.8 Flash TTS — صوت استوديو بالعامية المصرية (مجاني بمفتاح AI Studio، بدون بطاقة)</option>
+            <option value="bundled">ملفات عربية محمّلة — الاحتياطي بدون إنترنت أو مفتاح</option>
           </select>
         </div>
         <div>
@@ -427,7 +424,7 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
             <input id="pitchR" type="range" min="0.7" max="1.3" step="0.05" value="1.0" style="width:100%;accent-color:var(--teal);height:32px"></div>
         </div>
         <button id="testVoice" class="btn-gold" style="width:100%">🔊 جرّب الصوت دلوقتي (هيتكلم معاك)</button>
-        <div id="voiceNote" class="muted small"></div>
+        <div id="voiceNote" class="muted small">الأفضل: مفتاح Gemini مجاني من AI Studio بيشغّل صوت استوديو طبيعي بالعامية المصرية (مجاني بدون بطاقة). لو مفيش مفتاح، التطبيق يشتغل بالملفات المحمّلة.</div>
       </div>
     </div>
 

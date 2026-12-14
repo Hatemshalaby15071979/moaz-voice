@@ -71,7 +71,7 @@ function defaultState() {
     voiceLang: 'ar-EG',
     voiceRate: 0.9,
     voicePitch: 1.0,
-    ttsEngine: 'bundled', // bundled Arabic MP3 clips (offline, free)
+    ttsEngine: 'neural', // Gemini 3.8 Flash TTS (free tier, best quality); 'bundled' = offline fallback
     gemKey: '',
     gemModel: 'auto',      // auto = try FREE_MODELS in order
     activeModel: '',       // last model that actually answered
@@ -144,6 +144,75 @@ function browserHasArabicVoice(){
   const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
   return vs.some(v => (v.lang || '').toLowerCase().startsWith('ar'));
 }
+/* Premium provider: Gemini 3.8 Flash TTS — studio-grade voice, supports
+   Egyptian Arabic, FREE tier (no card). Used whenever a free API key exists.
+   Bundled clips remain the offline fallback when there is no key/network. */
+let neuralCache = {};
+function numWords(n){
+  n = Math.max(0, Math.round(Number(n)||0));
+  const ones=['صفر','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة','حداشر','اتناشر','تلاتاشر','أربعتاشر','خمستاشر','ستاشر','سبعتاشر','تمانتاشر','تسعتاشر'];
+  const tens={20:'عشرين',30:'تلاتين',40:'أربعين',50:'خمسين',60:'ستين',70:'سبعين',80:'تمانين',90:'تسعين'};
+  const hundreds={100:'مية',200:'ميتين',300:'تلات مية',400:'أربعمية',500:'خمسمية',600:'ستمية',700:'سبعمية',800:'تمنمية',900:'تسعمية'};
+  if(n<20) return ones[n];
+  if(n<100){ const t=(Math.floor(n/10))*10,r=n%10; return r?ones[r]+' و'+tens[t]:tens[t]; }
+  if(n<1000){ const h=(Math.floor(n/100))*100,r=n%100; return r?hundreds[h]+' و'+numWords(r):hundreds[h]; }
+  if(n<1000000){ const th=Math.floor(n/1000),r=n%1000; const b=th===1?'ألف':(th===2?'ألفين':numWords(th)+' آلاف'); return r?b+' و'+numWords(r):b; }
+  return n===1000000?'مليون':'مليون ونص';
+}
+function lineText(id, nums){
+  const M=VOICE.manifest; if(!M||!M.lines[id]) return '';
+  const values=Array.isArray(nums)?nums:(nums!==undefined?[nums]:[]);
+  let ni=0;
+  return M.lines[id].map(h=>{
+    if(!h) return numWords(values[ni++]);
+    return (M.texts&&M.texts[h])||'';
+  }).join(' ').replace(/\s+/g,' ').trim();
+}
+async function neuralUrl(text){
+  const key=state.gemKey;
+  if(!key||!text) return null;
+  const cacheKey=key.slice(-6)+'|'+text;
+  if(neuralCache[cacheKey]) return neuralCache[cacheKey];
+  const body={
+    model:'gemini-3.8-flash-tts',
+    input:[{type:'user_input',content:[{type:'text',text,
+      annotations:[{type:'speech_metadata',style:'calm friendly natural Egyptian Arabic, warm mentor tone'}]}]}],
+    response_format:{type:'audio'},
+    generation_config:{speech_config:[{voice:'Charon'}]}
+  };
+  try{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+      method:'POST', headers:{'x-goog-api-key':key,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if(!res.ok) return null;
+    const d=await res.json();
+    const steps=d.steps||[];
+    let data=null;
+    for(const st of steps){ for(const c of (st.content||[])){ if(c.type==='audio'&&c.data){ data=c.data; } } }
+    if(!data) return null;
+    const bin=atob(data); const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+    neuralCache[cacheKey]=url;
+    return url;
+  }catch(e){ return null; }
+}
+function playUrl(url, onDone){
+  const a=VOICE.audio||(VOICE.audio=new Audio());
+  a.src=url; a.playbackRate=Number(state.voiceRate)||0.95;
+  a.onended=()=>{ if(onDone) onDone(); };
+  a.onerror=()=>{ VOICE.failed=true; if(onDone) onDone(); };
+  try{ const p=a.play(); if(p&&p.catch) p.catch(()=>{ if(onDone) onDone(); }); }catch(e){ if(onDone) onDone(); }
+}
+function neuralSpeak(text, onDone, fallback){
+  const txt=String(text||'').trim(); if(!txt) return false;
+  neuralUrl(txt).then(url=>{
+    if(url){ VOICE.lastProvider='gemini-3.8-flash-tts'; playUrl(url,onDone); }
+    else if(fallback){ fallback(); }
+    else { VOICE.failed=true; if(onDone) onDone(); }
+  });
+  return true;
+}
+
 function playClip(file, onDone){
   if (!file) { if (onDone) onDone(); return; }
   const a = VOICE.audio || (VOICE.audio = new Audio());
@@ -170,12 +239,21 @@ function playNumber(n, onDone){
   };
   next();
 }
+const LINE_ALIAS = { ask_open:'greet', ask_spend:'brief_2', ask_reply:'brief_1', ack:'key_ok' };
 function say(id, nums, onDone){
   if (!state.autoNarrate && !onDone) return;
   const M = VOICE.manifest;
-  const line = M && M.lines[id];
+  const line = M && (M.lines[id] || M.lines[LINE_ALIAS[id]]);
+  if (M && !line && LINE_ALIAS[id]) id = LINE_ALIAS[id];
   if (!line) { if (onDone) onDone(); else if (state.handsFree) startMic(); return; }
-  VOICE.lastLine = id;
+  if (state.gemKey && state.ttsEngine !== 'bundled') {
+    const text = lineText(id, nums);
+    if (text && neuralSpeak(text, onDone, () => playBundled(M, line, nums, onDone))) return;
+  }
+  playBundled(M, line, nums, onDone);
+}
+function playBundled(M, line, nums, onDone){
+  VOICE.lastLine = 'bundled';
   const segs = line.map(h => h ? (M.clips[h] || null) : null);
   let i = 0, ni = 0;
   const values = Array.isArray(nums) ? nums : (nums !== undefined ? [nums] : []);
@@ -189,7 +267,7 @@ function say(id, nums, onDone){
     if (seg) { playClip(seg, next); return; }
     const val = values[ni++];
     if (typeof val === 'number' || (typeof val === 'string' && /^\d+$/.test(val))) playNumber(val, next);
-    else next(); // dynamic string slot: not a number → skip audio, text stays visible
+    else next();
   };
   next();
 }
@@ -201,6 +279,9 @@ function lineShape(id){
 function speak(text, force = false, onDone = null){
   if (!text) return;
   if (!state.autoNarrate && !force) return;
+  if (state.gemKey && state.ttsEngine !== 'bundled') {
+    if (neuralSpeak(text, onDone, () => { if (VOICE.manifest && VOICE.manifest.lines['text_only']) say('text_only', [], onDone); else if (onDone) onDone(); })) return;
+  }
   // Try to match an exact bundled line (numbers become #)
   const M = VOICE.manifest;
   if (M) {
@@ -471,51 +552,72 @@ function sayLeads(){
   else say('leads_none');
 }
 
-async function askAgent(userText){
-  pushChat('user', userText);
-  const lower = userText.toLowerCase();
-
-  // deterministic intents — always work, no key, no network
-  if (lower.includes('approve') || lower.includes('اقبل') || lower.includes('تطبيق')) { approveLoop(); return; }
-  if (lower.includes('where') || lower.includes('اقف') || lower.includes('موقف') || lower.includes('ان قف')) {
-    const t = whereIStand(); pushChat('agent', t); sayWhere(); return;
-  }
-  if (lower.includes('next') || lower.includes('الخطوة') || lower.includes('ايه اعمل') || lower.includes('الجاي')) {
-    const t = nextStep(); pushChat('agent', t); sayNext(); return;
-  }
-  if (lower.includes('brief') || lower.includes('ملخص') || lower.includes('بريف')) {
-    const t = dailyBrief(); pushChat('agent', t); sayBrief(); return;
-  }
-  if (lower.includes('market') || lower.includes('سوق') || lower.includes('اقتصاد') || lower.includes('تضخم') || lower.includes('2027')) {
-    const t = marketContext(); pushChat('agent', t); sayMarket(); return;
-  }
-  if (lower.includes('plan') || lower.includes('الخطة') || lower.includes('اسمع الخطة')) {
-    const t = fullPlan(); pushChat('agent', t); sayPlan(); return;
-  }
-
-  state.lastReport = { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), src: 'محادثة صوتية', sum: userText.slice(0, 120) };
-  save();
-
-  // real LLM answer if key present
-  const reply = await geminiAsk(userText);
-  if (reply) { pushChat('agent', reply); speak(reply, true); return; }
-
-  // visible fallback (no key or API failure)
-  if (state.gemKey) {
-    pushChat('agent', '⚠️ ' + (geminiAsk.lastError || 'Gemini ما ردش يا Moaz') + ' — هجاوبك دلوقتي بالنوايا الجاهزة (شغالة بدون إنترنت).', true);
-  }
-  let local;
-  if (lower.includes('lead') || lower.includes('عميل') || lower.includes('فلوس') || lower.includes('money')) {
-    const A = state.leads.filter(l => l.tier === 'A');
-    local = `راقب تلات حاجات يا Moaz: أولًا سرعة رد واتساب على ${KB.phone} — انت دلوقتي في ${state.campaign.replyMin} دقيقة ودي لازم تبقى أقل من 5. تانيًا عملاء A الساخنين زي ${A.map(a => a.name).join('، ') || 'لا حد لسه'}. التالت: تجاهل تعليقات "تفاصيل". اتصل بعملاء A دلوقتي.`;
-  } else if (lower.includes('r5') || lower.includes('compound') || lower.includes('hyde')) {
-    local = `بنبدأ بـ R5 Villas يا Moaz عشان عندها مقدم واضح 2.5 مليون، خطة 12 سنة، واستلام فوري. خليك على R5 لحد ما 3 أيام مستقرة تعدي.`;
-  } else {
-    const ev = evaluate();
-    local = `${ev.title}. ${ev.why} النقد الذاتي: ${ev.crit} قول "اقبل" أو اضغط اقبل وتطبق يا Moaz.`;
-  }
-  pushChat('agent', local); sayBrief();
+/* ---------- conversation: talk naturally, not an IVR menu ---------- */
+function agentPrompt(text){ const el = document.getElementById('agentPrompt'); if (el) el.textContent = text; }
+function agentSays(text, lineId, nums, promptText){
+  pushChat('agent', text);
+  if (lineId) say(lineId, nums || []);
+  if (promptText) agentPrompt(promptText);
 }
+function converse(text){
+  const raw = String(text || '').trim();
+  if (!raw) return;
+  pushChat('user', raw);
+  const low = raw.toLowerCase();
+  const nums = (raw.match(/\d+/g) || []).map(Number);
+
+  // numbers about spend / reply time -> a real multi-turn check-in
+  if (nums.length && (low.includes('صرف') || low.includes('مصرف') || low.includes(' spending') || low.includes('فلوس'))) {
+    state.campaign.spentToday = nums[0]; save(); renderPulse();
+    agentSays(`تمام، سجلت إنك صرفت ${nums[0]} جنيه النهاردة يا Moaz.`, 'ask_spend', [], 'وسرعة رد الواتساب كانت قد إيه بالدقائق؟');
+    return;
+  }
+  if (nums.length && (low.includes('رد') || low.includes('دقيقة') || low.includes('دقائق'))) {
+    state.campaign.replyMin = nums[0]; save(); renderPulse();
+    const ev = evaluate();
+    agentSays(`سجلت سرعة الرد ${nums[0]} دقيقة يا Moaz. ${ev.title}`,
+      ev.patch.status === 'SLA_FIX_REQUIRED' ? 'eval_sla' : (ev.patch.status === 'SCALING' ? 'eval_scale' : 'eval_hold'),
+      [ev.title], 'قول "اقبل" أو "أنا مسؤول" وأنا أثبت القرار.');
+    return;
+  }
+  if (low.includes('اقبل') || low.includes('اعتمد') || low.includes('approve')) { approveLoop(); return; }
+  if (low.includes('مسؤول') || low.includes('ارفض') || low.includes('reject')) { say('rejected'); agentPrompt('قولى إيه اللي محتاجه تاني؟'); return; }
+
+  if (low.includes('ملخص') || low.includes('نهاردة') || low.includes('بريف') || low.includes('كده ايه')) {
+    agentSays(dailyBrief(), null, [], 'تحب أقولك إيه الخطوة الجاية؟');
+    sayBrief(); return;
+  }
+  if (low.includes('اقف') || low.includes('موقف') || low.includes('اخبار') || low.includes('ازاي')) {
+    agentSays(whereIStand(), null, [], 'تحب أقولك إيه الخطوة الجاية؟'); sayWhere(); return;
+  }
+  if (low.includes('خطوة') || low.includes('اعمل دلوقتي') || low.includes('الجاي')) {
+    agentSays(nextStep(), null, [], 'تحب أفتح لك الخطة كاملة؟'); sayNext(); return;
+  }
+  if (low.includes('خطة') || low.includes('الخطة')) {
+    agentSays('هحكيلك الخطة كلها خطوة بخطوة يا Moaz.', null, [], 'قولي لو عايز توقفني.'); sayPlan(); return;
+  }
+  if (low.includes('سوق') || low.includes('تضخم') || low.includes('2027') || low.includes('بنك') || low.includes('شهادة')) {
+    agentSays(marketContext(), null, [], 'تحب أقولك إيه الخطوة الجاية؟'); sayMarket(); return;
+  }
+  if (low.includes('عميل') || low.includes('عملا') || low.includes('lead')) {
+    const hot = state.leads.filter(l => l.tier === 'A');
+    agentSays(hot.length ? `عندك ${hot.length} عميل ساخن يا Moaz.` : 'لسه مفيش عملاء ساخنين يا Moaz.', null, [], 'تحب أسجّل عميل جديد؟'); sayLeads(); return;
+  }
+  if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور')) { document.getElementById('actIn').value = raw; actSearch(); return; }
+  if (low.includes('تقرير') || low.includes('ملخص الحملة')) { actReport(); return; }
+  if (low.includes('صوت') || low.includes('اسمع') || low.includes('مساعد')) { agentSays('أنا هنا يا موز. قولي إيه اللي شاغلك؟', 'ask_open', [], 'قولي إيه اللي شاغلك في الحملة؟'); return; }
+
+  // Open-ended: try Gemini if a key exists, otherwise stay conversational
+  (async () => {
+    if (state.gemKey) {
+      const reply = await geminiAsk(raw);
+      if (reply) { agentSays(reply, null, [], 'قولي إيه اللي محتاجه تاني؟'); speak(reply, true); return; }
+    }
+    agentSays('سمعتك يا موز. جرّب تقولي: ملخص النهاردة، إيه الخطوة الجاية، سوق 2027، أو صرفت 1500.', 'ack', [], 'قولي إيه اللي شاغلك في الحملة؟');
+  })();
+}
+
+async function askAgent(userText){ converse(userText); }
 
 /* ---------- chat ---------- */
 function pushChat(role, text){
@@ -709,11 +811,9 @@ function applyA11y(){
   if (ms) ms.value = state.gemModel || 'auto';
   document.getElementById('ttsEngine').value = state.ttsEngine;
   const note = document.getElementById('voiceNote');
-  if (state.voiceLang === 'ar-EG' && !browserHasArabicVoice()) {
-    note.textContent = '⚠️ المتصفح ده مفيش فيه صوت عربي — هيفضل الوكيل بيتكلم بالعربي عبر Google (محتاج إنترنت). لو عايز صوت الجهاز، شغل متصفح Chrome/Edge على ويندوز 10+ أو iOS 17+.';
-  } else {
-    note.textContent = state.ttsEngine === 'google' ? 'الصوت العربي عبر Google Translate — واضح ومجاني.' : 'الصوت العربي من جهازك — مفيش إنترنت محتاج.';
-  }
+  note.textContent = state.gemKey && state.ttsEngine === 'neural'
+    ? 'شغال بصوت Gemini 3.8 Flash TTS — صوت استوديو بالعامية المصرية من ميزانيتك المجانية (بدون بطاقة).'
+    : 'شغال بالملفات العربية المحمّلة — الاحتياطي بدون إنترنت أو مفتاح.';
 }
 
 function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); }
@@ -742,18 +842,6 @@ document.querySelectorAll('nav.bottom button').forEach(b => {
 
 on('orb', 'click', startMic);
 on('dimOrb', 'click', startMic);
-on('qStand', 'click', () => { const t = whereIStand(); pushChat('agent', t); sayWhere(); });
-on('qNext', 'click', () => { const t = nextStep(); pushChat('agent', t); sayNext(); });
-on('qBrief', 'click', () => { const t = dailyBrief(); pushChat('agent', t); sayBrief(); });
-on('qPlan', 'click', () => { const t = fullPlan(); pushChat('agent', t); sayPlan(); });
-on('qMarket', 'click', () => { const t = marketContext(); pushChat('agent', t); sayMarket(); });
-on('qLeads', 'click', () => {
-  const hot = state.leads.filter(l => l.tier === 'A');
-  const t = hot.length
-    ? `عندك ${hot.length} عميل ساخن جاهز يا Moaz: ${hot.map(h => h.name + ' في ' + h.compound).join('، ')}. اتصل فيهم النهاردة قبل ما يروحوا لمنافس.`
-    : 'مفيش عملاء A ساخنين لسه يا Moaz. ركز على تحويل B لأول وأحسن ريل موقع ر5.';
-  pushChat('agent', t); sayLeads();
-});
 on('replay', 'click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
 
 on('chatForm', 'submit', e => {
@@ -761,7 +849,7 @@ on('chatForm', 'submit', e => {
   const v = document.getElementById('chatIn').value.trim();
   if (!v) return;
   document.getElementById('chatIn').value = '';
-  askAgent(v);
+  converse(v);
 });
 
 /* settings */
@@ -789,7 +877,7 @@ on('actSearch', 'click', actSearch);
 on('actFile', 'click', actFile);
 on('actWa', 'click', actWa);
 on('actReport', 'click', actReport);
-on('actGo', 'click', () => { const v = document.getElementById('actIn').value.trim(); if (v) askAgent(v); });
+on('actGo', 'click', () => { const v = document.getElementById('actIn').value.trim(); if (v) converse(v); });
 
 /* vault */
 on('setPin', 'click', setPin);
@@ -882,6 +970,6 @@ on('csvIn', 'change', e => {
   load();
   loadVoice().finally(() => {
     renderAll();
-    if (!localStorage.getItem(LSK)) say('greet');
+    if (!localStorage.getItem(LSK)) { say('greet'); agentPrompt('قولي يا موز، إيه اللي شاغلك في الحملة دلوقتي؟'); }
   });
 })();
