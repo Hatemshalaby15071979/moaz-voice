@@ -24,4 +24,4 @@ jobs:
           sleep 1
           python3 test/e2e.py http://localhost:8000
       - name: Lint (ESLint, browser env)
-        run: npx --yes eslint@8 app.js sw.js --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022,sourceType:script --no-install
+        run: npx --yes eslint@8 app.js sw.js --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022,sourceType:script
