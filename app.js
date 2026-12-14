@@ -26,6 +26,16 @@ const KB = {
   slaMin: 5,
   slaWarn: 15,
   scale: 0.2,
+  // 2026-2027 Egypt market benchmarks (see market-intel-2027.md, Dec 2026 sources)
+  benchmark: {
+    inflation2025: '12.11%',
+    imfInflation2027: '~7.4%',
+    imfGrowth2027: '5.9%',
+    egpUsd: '>40',
+    cdeRate: '~18.75%',
+    expats: '14 مليون مصري في الخارج',
+    note: 'شهادة بنكية ~18.75٪ (تشرين أول 2026) — استخدم سكربت المقارنة في البنك العقاري',
+  },
 };
 
 const PLAN_PHASES = [
@@ -220,6 +230,10 @@ function whereIStand(){
   const A = state.leads.filter(l => l.tier === 'A').length;
   return `موقفك دلوقتي يا Moaz: الحالة ${c.status}، ميزانية يومية ${c.dailyBudget} جنيه، صرف ${c.spentToday} جنيه. عندك ${A} عميل ساخن جاهز. سرعة رد الواتساب ${c.replyMin} دقيقة والهدف أقل من 5. التقييم الحالي: ${ev.title} — ثقة ${ev.conf} من 100. الخطوة الجاية: ${ev.act}`;
 }
+function marketContext(){
+  const b = KB.benchmark;
+  return `يا Moaz، سوق 2027 ده اللي بتعمل جواه دلوقتي: التضخم المصري 12.11٪ في 2025 ومتوقع يهبط لـ ${b.imfInflation2027} في 2027، والنمو ${b.imfGrowth2027}. الجنيه فوق ${b.egpUsd} دولار بعد تعويم 2024. يعني: (1) التقسيط بالجنيه على 12 سنة بيحفظ قيمة فلوسك ضد التضخم — دي أقوى حجة للمشتري. (2) الاستلام الفوري في R5 بيكسر اعتراض "المطورين بيخلفوا". (3) شهادة البنك بتدي ${b.cdeRate} — استخدم سكربت المقارنة مع أي عميل بيقارن. (4) ${b.expats} — 20٪ منهم بيستثمروا في عقار مصر من بره، ده جمهورك في المرحلة 4 (المغتربين). كل الأرقام دي من بحث سوقي بتاريخ 14/12/2026 — اتأكد من التحديثات قبل ما توسع الميزانية.`;
+}
 function dailyBrief(){
   const c = state.campaign; const ev = evaluate();
   const q = state.leads.filter(l => l.tier !== 'C').length;
@@ -239,6 +253,7 @@ function fullPlan(){
     `الباب 3: فرز العملاء في 5 دقائق. A ساخن جاهز — اتصل فورًا. B بروشر + متابعة 24 ساعة. C ضوضاء — متتبعهاش.`,
     `الباب 4: قواعد التوسيع. متغيّرش الميزانية أول 3 أيام. اقفل أي إعلان وصل لضعف CPQL المستهدف 3 أيام من غير مؤهل. وسّع الفائز +20% بس بعد 3 أيام مستقرة. لو الرد فوق 15 دقيقة يومين، أوقف التوسيع.`,
     `الباب 5: محتوى الفيديو. كل أسبوع موقع = فيديو 1 + 3 ريلز + 5 ستوريز + 10 صور. دايمًا بالعربي المصري مع ترجمة. ماتعلنش سعر أو اسم مطور من غير تأكيد مكتوب.`,
+    `الباب 6: سوق 2027. التضخم ${KB.benchmark.inflation2025} في 2025 وتوقعات ${KB.benchmark.imfInflation2027} في 2027، والنمو ${KB.benchmark.imfGrowth2027}. الجنيه فوق ${KB.benchmark.egpUsd} دولار — عشان كده التقسيط بالجنيه على 12 سنة بيحفظ قيمة الفلوس، والاستلام الفوري هو أقوى حجة ضد خوف التأخير. شهادة البنك ${KB.benchmark.cdeRate} — استخدم سكربت المقارنة. عندك ${KB.benchmark.expats} بيتستثمرون في عقار مصر من خارجها — زاوية المغتربين هي فرصتك الكبيرة في المرحلة 4.`,
   ].join(' ');
 }
 
@@ -294,7 +309,8 @@ async function geminiAsk(userText){
 قاعدة: رد قصير (أقل من 90 كلمة) بالعربي المصري الدارج، أرقام بالجنيه، دايماً اختبر بخطوة واحدة واضحة.
 البطل: ${KB.hero}. الحماة: ${KB.backup.join(' / ')}.
 الحدود: CPL ${KB.cplBand[0]}–${KB.cplBand[1]} جنيه، رد واتساب أقل من ${KB.slaMin} دقيقة، CPQL أقل من ${KB.cpqlMax}، توسيع +${Math.round(KB.scale * 100)}% بعد 3 أيام.
-الهاتف الأساسي: ${KB.phone}.`;
+الهاتف الأساسي: ${KB.phone}.
+سياق سوق 2027: تضخم ${KB.benchmark.inflation2025} (2025) → ${KB.benchmark.imfInflation2027} (2027)، نمو ${KB.benchmark.imfGrowth2027}، الجنيه ${KB.benchmark.egpUsd} دولار، شهادة بنكية ${KB.benchmark.cdeRate}.`;
   try {
     const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: sys + '\n\nMoaz بيسأل: ' + userText }] }] });
     const res = await fetch(
@@ -322,6 +338,9 @@ async function askAgent(userText){
   }
   if (lower.includes('brief') || lower.includes('ملخص') || lower.includes('بريف')) {
     const t = dailyBrief(); pushChat('agent', t); speak(t, true); return;
+  }
+  if (lower.includes('market') || lower.includes('سوق') || lower.includes('اقتصاد') || lower.includes('تضخم') || lower.includes('2027')) {
+    const t = marketContext(); pushChat('agent', t); speak(t, true); return;
   }
   if (lower.includes('plan') || lower.includes('الخطة') || lower.includes('اسمع الخطة')) {
     const t = fullPlan(); pushChat('agent', t); speak(t, true); return;
@@ -571,6 +590,14 @@ document.getElementById('qStand').addEventListener('click', () => { const t = wh
 document.getElementById('qNext').addEventListener('click', () => { const t = nextStep(); pushChat('agent', t); speak(t, true); });
 document.getElementById('qBrief').addEventListener('click', () => { const t = dailyBrief(); pushChat('agent', t); speak(t, true); });
 document.getElementById('qPlan').addEventListener('click', () => { const t = fullPlan(); pushChat('agent', t); speak(t, true); });
+document.getElementById('qMarket').addEventListener('click', () => { const t = marketContext(); pushChat('agent', t); speak(t, true); });
+document.getElementById('qLeads').addEventListener('click', () => {
+  const hot = state.leads.filter(l => l.tier === 'A');
+  const t = hot.length
+    ? `عندك ${hot.length} عميل ساخن جاهز يا Moaz: ${hot.map(h => h.name + ' في ' + h.compound).join('، ')}. اتصل فيهم النهاردة قبل ما يروحوا لمنافس.`
+    : 'مفيش عملاء A ساخنين لسه يا Moaz. ركز على تحويل B لأول وأحسن ريل موقع ر5.';
+  pushChat('agent', t); speak(t, true);
+});
 document.getElementById('replay').addEventListener('click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
 
 document.getElementById('chatForm').addEventListener('submit', e => {

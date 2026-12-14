@@ -39,7 +39,7 @@ global.prompt = () => null;
 global.addEventListener = () => {};
 
 // expose internals for tests
-const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES };\n';
+const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES };\n';
 (0, eval)(patched);
 const nv = globalThis.__nv;
 
@@ -101,9 +101,17 @@ t('nextStep(): pulls first open plan item', () => {
   assert.match(s, /مرحلة 0/);
 });
 
-t('fullPlan(): 5 chapters', () => {
+t('fullPlan(): 6 chapters including 2027 market context', () => {
   const p = nv.fullPlan();
-  assert.match(p, /الباب 5/);
+  assert.match(p, /الباب 6/);
+  assert.match(p, /2027/);
+});
+
+t('marketContext(): addresses Moaz + cites inflation & CD rate', () => {
+  const m = nv.marketContext();
+  assert.match(m, /Moaz/);
+  assert.match(m, /12\.11/);
+  assert.match(m, /18\.75/);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
