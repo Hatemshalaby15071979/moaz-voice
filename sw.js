@@ -1,5 +1,5 @@
-/* NileVoice service worker — offline cache of the app shell */
-const CACHE = 'nilevoice-v1';
+/* Moaz Voice service worker — offline cache of the app shell */
+const CACHE = 'moazvoice-v2';
 const SHELL = ['./', './index.html', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -14,11 +14,11 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-/* network-first, fall back to cache (the app is a static shell) */
+/* network-first for same-origin, let external APIs (Gemini/Google TTS) pass through */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return; // let API calls through
+  if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

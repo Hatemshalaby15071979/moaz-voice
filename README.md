@@ -1,81 +1,95 @@
-# NileVoice — Voice-First Campaign Agent for Moaz
+# Moaz Voice — Voice-First Campaign Agent (v2)
 
-Single-user desktop webapp + installable PWA for **Moaz**, the junior marketing
-executive who just took ownership of his first campaign at **Nile Real Estate
-(@nilerestate)**. Moaz has **severe eye fatigue** and finds numbers/fonts hard —
-so the entire experience runs on **listening and speaking**, with a big,
-high-contrast, color-coded visual fallback.
+A single-user desktop webapp + installable PWA for **Moaz**, the junior
+marketing executive who just took ownership of his first campaign at
+**Nile Real Estate (@nilerestate)**. Moaz has **severe eye fatigue** and finds
+numbers/fonts hard, so the entire experience runs on **listening and
+speaking** (Egyptian Arabic), with a big, high-contrast, light "paper"
+visual fallback.
 
-> Built 2026-12-14, replacing a previous failed attempt (app that asked for an
-> API key, then silently did nothing). This version: **offline-first brain +
-> visible connection test** — a failure is always shown, never silent.
+> v2 is a full senior-dev rebuild of v1: new visual language, Moaz in the
+> picture on every screen, a proper Settings flow for the API key with a
+> real connection test, dual Arabic TTS, and a dev/test/CI/deploy
+> pipeline.
 
-## Run it
+## Run it locally
 
 ```bash
-# from this folder
+cd .../remotely-active/NileVoice
 python3 -m http.server 8000
-# open http://localhost:8000
+# open http://localhost:8000 in Chrome or Edge (voice needs a secure origin)
 ```
 
-Or open `index.html` directly (everything is vanilla JS, no build step).
-Voice features (STT) require Chrome/Edge on a secure origin — `localhost`
-counts; on a phone use `https` when you deploy it (see Deploy below).
+Voice (mic) works on `localhost` and on any `https` host.
 
 ## What Moaz gets
 
 | Tab | What it does |
 |-----|--------------|
-| 🎙️ **الوكيل (Agent)** | Big voice orb: tap → speak (Egyptian Arabic STT) → the agent answers **out loud** (agent name shown in UI: **NILE VOICE**). Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. **Gemini API key + visible "test connection" button** — the fix for the old silent failure. |
-| 🧠 **النبض (Pulse)** | Big colored KPIs (budget / spent / qualified / reply-time), Meta-CSV import, and the **self-evaluating loop**: observe → self-critique → propose action → Moaz approves or rejects (his decision is logged). |
-| 📞 **العملاء (Leads)** | 5-point triage (A hot / B nurture / C noise), one-tap WhatsApp deep-link per lead, "add lead + coach me" voice. |
-| 🔐 **الصوت (Vault)** | Voice settings (ar-EG voices, rate, pitch), agent actions (**web search, create file, prep WhatsApp message, spoken report**), JSON backup, and **AES-256-GCM PIN-encrypted storage** of leads + API key + decisions. |
+| 🎙️ **الوكيل (Agent)** | Big voice orb: tap → speak (ar-EG STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. |
+| 📈 **النبض (Pulse)** | Big colored KPIs (budget / spent / qualified / reply-time), Meta-CSV import, and the **self-evaluating loop**: observe → self-critique → propose → Moaz approves or rejects (his decision, logged). |
+| 📞 **العملاء (Leads)** | 5-point triage (A hot / B nurture / C noise), one-tap WhatsApp deep-link per lead, "add lead + coach me". |
+| ⚙️ **الإعدادات (Settings)** | **The API-key flow done properly**: 3 numbered steps with the live link to `aistudio.google.com/app/apikey`, a paste field, and a **"اختبر الاتصال"** button that actually calls Gemini and shows ✓/✗ with the real HTTP status — no silent failures. Plus: Arabic voice engine (browser vs Google TTS), rate/pitch, agent actions (search / file / WhatsApp / report), AES-256 PIN vault, backup/reset. |
 
-Always-available (no API key needed):
-- **Eyes-closed mode** (👁️): black screen, giant orb, voice-only — rest the eyes.
-- **Hands-free loop**: agent speaks → mic auto-reopens.
-- **XL text toggle** (أ+): bumps base font 20px → 24px.
-- Campaign **knowledge base** baked in: R5 hero offer, CPL band 100–250 EGP,
-  5-min SLA, +20% scale rule, kill rule, Arabic scripts/objections/ideas.
+Always available (no API key, no network):
+- **Eyes-closed mode** (🌙): black screen, giant orb, voice only.
+- **XL text toggle** (أ+): 20px → 24px base font.
+- **Campaign knowledge base** baked in: R5 hero offer, CPL band 100–250 EGP,
+  5-min SLA, +20% scale rule, kill rule, 5-phase 90-day plan.
 
-### The campaign brain (offline)
-- 5-phase 90-day plan (Foundation → Build → Launch → Optimize → Systemize/Expat)
-- Kill rule: 2× target CPQL for 3 days with 0 qualified → kill the ad
-- Scale rule: +20% max, only after 3 stable days and reply < 15 min
-- Triage: Tier A = call now; B = brochure + 24h follow-up; C = don't chase
+### Why "Moaz in the picture"
+- Header: Moaz avatar + "مرحبًا يا **Moaz**".
+- Every brief, KPI reading, and lead coaching speaks to him by name.
+- Chat is tagged **Moaz** vs **الوكيل**.
+- The Settings steps say "امسح يا Moaz...", "ارجع للتطبيق يا Moaz...".
+
+### The two fixes that matter
+1. **Arabic voice actually works.** v1 relied on `speechSynthesis` alone,
+   which is often *not* Arabic on a given device. v2 uses a **dual engine**:
+   - `auto` (default): browser Arabic voice if the OS has one; otherwise
+     falls back to **Google Translate TTS** (free, no key, clearly Arabic,
+     needs internet).
+   - Moaz can force either from Settings → "مصدر الصوت العربي".
+2. **The API key flow is real.** Settings tab → 3 numbered steps → paste →
+   "اختبر الاتصال" → the app calls `gemini-2.5-flash` and prints the exact
+   result or the exact HTTP error. If the key is missing or dead, the agent
+   still answers the *built-in intents* (brief / stand / next-step / plan /
+   approve) offline, and shows a visible ⚠️ when a deeper question can't
+   reach Gemini — never a silent dead-end.
 
 ## Files
 
 ```
-index.html   app shell + big-type accessible UI (Arabic RTL labels, LTR layout)
-app.js       everything: state, KB, voice STT/TTS, offline brain, Gemini layer,
+index.html   app shell: paper-light a11y UI, RTL, Moaz avatar, 5-tab bottom nav
+app.js       state, KB, dual TTS, STT ar-EG, offline brain, Gemini layer,
              AES-256 vault, CSV import, file export, WhatsApp links
 sw.js        PWA service worker (offline shell cache)
 manifest.json PWA manifest (installable on Android/iOS)
 icon-*.png   PWA icons
-.claude/product-marketing-context.md   marketing context for Moaz (validated 95/100)
+test/run-tests.js   Node test suite (pure logic: evaluator, CSV, briefs)
+.claude/product-marketing-context.md   marketing context for Moaz
+package.json / netlify.toml / .github/workflows/ci.yml   devops
 ```
 
-## Make it "real" (optional upgrades)
+## DevOps
 
-1. **Deploy the PWA to HTTPS** (GitHub Pages / Netlify / Vercel) so Moaz can
-   install it on his phone and use mic on cellular data. Service worker +
-   manifest are already in place.
-2. **Real web research**: the web-search action currently opens Google results
-   in a new tab + (with a Gemini key) summarizes from model knowledge. For
-   true live results, add a small backend proxy that runs a search API —
-   the UI slot is already there (`actSearch` in `app.js`).
-3. **Excel/Word editing**: file *creation* (CSV/JSON/txt report) works today.
-   For in-browser .xlsx/.docx editing, drop in SheetJS + docx libs and point
-   `actFile` at them.
-4. **Email sending**: `actWa` covers WhatsApp; for email, add an SMTP backend
-   or a Mailgun/Resend key on a small server.
+```bash
+node test/run-tests.js        # logic tests (9 checks)
+npx eslint app.js sw.js      # lint (browser env, no config file needed)
+python3 -m http.server 8000   # run
+npx netlify-cli deploy --prod # ship (static, no build step; see netlify.toml)
+```
 
-## Known browser limits (honest)
+CI (GitHub Actions) runs the tests + lint on every push.
 
-- Web Speech STT works best on Chrome/Edge; ar-EG recognition quality varies by
-  device. Typing always works.
-- `speechSynthesis` voices depend on the OS — the voice picker lists whatever
-  the device offers and prefers Arabic voices automatically.
-- Everything (leads, key, decisions) lives in **localStorage** — clearing
-  browser data wipes it, so the weekly JSON backup button exists for a reason.
+## Honest limits (what this is NOT)
+
+- **Web search** opens Google in a new tab and (with a key) summarizes from
+  model knowledge — it does not crawl live pages. For true live results, add
+  a small backend proxy (search API) — the UI slot is `actSearch` in app.js.
+- **Email sending** is not wired (WhatsApp is). For email, add SMTP or a
+  Mailgun/Resend key on a small server.
+- **File editing**: creation works (CSV / report / JSON). In-browser
+  .xlsx/.docx editing would need SheetJS/docx libs — drop-in upgrade.
+- Everything (leads, key, decisions) lives in **localStorage** on the
+  device; the JSON backup + AES-256 PIN vault exist for a reason.

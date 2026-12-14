@@ -1,14 +1,14 @@
 {
-  "name": "NileVoice — Voice Campaign Agent for Moaz",
-  "short_name": "NileVoice",
-  "description": "Voice-first marketing campaign companion for Nile Real Estate (@nilerestate). Listen and speak — your eyes can rest.",
+  "name": "Moaz Voice — Voice Campaign Agent",
+  "short_name": "Moaz Voice",
+  "description": "Voice-first marketing campaign companion for Moaz @ Nile Real Estate. Listen and speak — your eyes can rest.",
   "lang": "ar-EG",
-  "dir": "ltr",
+  "dir": "rtl",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0E1116",
-  "theme_color": "#0E1116",
+  "background_color": "#F4F1EA",
+  "theme_color": "#0E7C6B",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

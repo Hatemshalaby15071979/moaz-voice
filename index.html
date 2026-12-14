@@ -1,342 +1,497 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
-<meta name="theme-color" content="#0E1116" />
-<meta name="description" content="NileVoice — agent صوتي لأول حملة لـ Moaz في Nile Real Estate. استمع وتحدث، عينيّك ترقدوا." />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
+<meta name="theme-color" content="#F4F1EA" />
+<meta name="description" content="Moaz Voice — وكيلك الصوتي لحملة Nile Real Estate. كل حاجة على قد إيدك: اسمع، اطلب، افهم، واترك عينيك ترتاح." />
 <link rel="manifest" href="manifest.json" />
-<link rel="icon" href="icon-192.png" />
+<link rel="icon" type="image/png" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>NileVoice — Voice Campaign Agent</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>Moaz Voice — وكيل الحملة الصوتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
 <style>
-  /* ============ EYE-ACCESSIBILITY FIRST ============
-     Moaz suffers eye fatigue + numbers/fonts are hard for him:
-     - default font 20px, XL toggle 24px
-     - high contrast dark base, big colored status numbers
-     - tap targets 56px+
-     - everything the agent says is also SPOKEN
-  */
-  :root {
-    --bg: #0E1116;
-    --card: #181D24;
-    --card-2: #222934;
-    --line: #303A48;
-    --ink: #F3EFE4;          /* main text — warm off-white */
-    --muted: #A8A294;       /* secondary */
-    --gold: #F5C542;        /* primary accent */
-    --green: #4ADE80;       /* good / in-band */
-    --amber: #FB923C;       /* warn */
-    --red: #F87171;         /* breach */
-    --blue: #60A5FA;        /* info */
-    --tap: 56px;
-    --radius: 18px;
-    --font: 20px;
-  }
-  html.xl { --font: 24px; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Segoe UI", "Tahoma", "Noto Kufi Arabic", sans-serif;
-    font-size: var(--font); line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-  }
-  .tabular { font-variant-numeric: tabular-nums; }
-  button, .btn {
-    font: inherit; color: inherit; background: var(--card-2);
-    border: 2px solid var(--line); border-radius: var(--radius);
-    min-height: var(--tap); cursor: pointer; padding: 10px 16px;
-    font-weight: 700; transition: transform .1s, border-color .15s;
-  }
-  button:active { transform: scale(.97); }
-  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  .btn-gold { background: var(--gold); color: #14100a; border-color: var(--gold); }
-  .btn-green { background: var(--green); color: #06281a; border-color: var(--green); }
-  .btn-red { color: var(--red); }
-  .num-big { font-size: 2.1em; font-weight: 900; letter-spacing: .5px; }
-  .ok { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--red); } .info { color: var(--blue); }
-  .card { background: var(--card); border: 2px solid var(--line); border-radius: calc(var(--radius) + 6px); padding: 18px; }
-  .muted { color: var(--muted); font-size: .8em; }
-  .hidden { display: none !important; }
-  #app { max-width: 880px; margin: 0 auto; padding: 14px 14px 130px; }
+/* =====================================================================
+   MOAZ VOICE — v2 visual language (full redesign)
+   ---------------------------------------------------------------------
+   Design principles for Moaz (severe eye fatigue, numbers hard to read):
+   1. LIGHT "PAPER" base — low glare, easy on the eyes (not black-on-black)
+   2. Cairo/Tajawal Arabic-first typography, 20px base, XL toggle → 24px
+   3. Numbers ALWAYS colored + big: green=in-band, amber=warn, red=breach
+   4. Every primary action is a 56px+ tap target
+   5. The agent speaks everything; the screen is a fallback, not the job
+   6. Moaz is in the picture: avatar in header, "يا Moaz" in every brief,
+      chat tagged "Moaz" vs "الوكيل"
+   7. A permanent Settings tab = the old hidden "vault" done properly
+   ===================================================================== */
+:root {
+  --bg: #F4F1EA;          /* warm paper */
+  --bg-2: #EDE9E0;
+  --card: #FFFFFF;
+  --line: #D8D2C4;
+  --ink: #1E2229;
+  --ink-2: #5A6170;
+  --teal: #0E7C6B;       /* primary accent — Nile/teal */
+  --teal-soft: #DFF3EF;
+  --gold: #C9932A;       /* highlight */
+  --gold-soft: #F8EBCB;
+  --green: #1E8A4C; --green-soft: #DFF3E4;
+  --amber: #B35309; --amber-soft: #FBE9D2;
+  --red: #B3261E;   --red-soft: #FBDAD6;
+  --blue: #1D4ED8;  --blue-soft: #DCE7FB;
+  --radius: 18px;
+  --font: 20px;
+  --shadow: 0 2px 14px rgba(30,34,41,.06);
+}
+html.xl { --font: 24px; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  font-size: var(--font); line-height: 1.7; -webkit-font-smoothing: antialiased;
+}
+.tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+a { color: var(--blue); }
+button, .btn {
+  font-family: inherit; font-size: 1em; font-weight: 700; color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--radius);
+  min-height: 56px; cursor: pointer; padding: 10px 18px; box-shadow: var(--shadow);
+  transition: transform .1s, box-shadow .15s, background .15s;
+}
+button:hover { background: var(--bg-2); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn-primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn-primary:hover { background: #0a6355; }
+.btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+.btn-gold:hover { background: #a87a1f; }
+.btn-danger { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+.btn-sm { min-height: 44px; font-size: .8em; padding: 6px 12px; }
 
-  /* header */
-  header {
-    position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(10px); border-bottom: 2px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px;
-  }
-  header h1 { font-size: 1.05em; margin: 0; color: var(--gold); letter-spacing: .5px; }
-  header .sub { font-size: .7em; color: var(--muted); }
-  .status-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--green); flex: none; }
+.muted { color: var(--ink-2); font-size: .78em; }
+.small { font-size: .8em; }
+.ok { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--red); } .info { color: var(--blue); }
+.ok-bg { background: var(--green-soft); color: var(--green); }
+.warn-bg { background: var(--amber-soft); color: var(--amber); }
+.bad-bg { background: var(--red-soft); color: var(--red); }
+.info-bg { background: var(--blue-soft); color: var(--blue); }
+.teal-bg { background: var(--teal-soft); color: var(--teal); }
+.gold-bg { background: var(--gold-soft); color: var(--gold); }
+.hidden { display: none !important; }
 
-  /* orb */
-  .orb {
-    width: 190px; height: 190px; border-radius: 50%; background: var(--card-2);
-    border: 4px solid var(--gold); margin: 18px auto; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-    animation: breathe 3.4s ease-in-out infinite;
-  }
-  .orb .mic-emoji { font-size: 2.4em; }
-  .orb .lbl { color: var(--gold); font-weight: 800; font-size: .85em; }
-  .orb.listening { border-color: var(--green); animation: pulse 1.1s ease-in-out infinite; }
-  @keyframes breathe { 0%,100% { box-shadow: 0 0 24px rgba(245,197,66,.2); } 50% { box-shadow: 0 0 60px rgba(245,197,66,.5); transform: scale(1.04); } }
-  @keyframes pulse { 0%,100% { box-shadow: 0 0 24px rgba(74,222,128,.4); } 50% { box-shadow: 0 0 60px rgba(74,222,128,.85); transform: scale(1.07); } }
+#app { max-width: 900px; margin: 0 auto; padding: 16px 16px 120px; }
 
-  /* bottom nav */
-  nav.bottom {
-    position: fixed; bottom: 0; inset-inline: 0; z-index: 40; background: var(--card);
-    border-top: 2px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px;
-  }
-  nav.bottom button { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; background: transparent; border: 2px solid transparent; font-size: .72em; padding: 6px; }
-  nav.bottom button .em { font-size: 1.5em; }
-  nav.bottom button.on { background: var(--gold); color: #14100a; border-color: var(--gold); font-weight: 900; }
+/* ---------- header with Moaz in the picture ---------- */
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 2px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex: none;
+  background: linear-gradient(135deg, var(--teal), #0a5d50);
+  color: #fff; font-weight: 900; font-size: 1.4em;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 4px var(--teal-soft);
+}
+.brand .name { font-weight: 900; font-size: 1.05em; color: var(--teal); letter-spacing: .3px; }
+.brand .who { font-size: .72em; color: var(--ink-2); }
+.hdr-actions { display: flex; gap: 8px; flex: none; }
+.hdr-actions button { min-height: 48px; border-radius: 14px; }
 
-  /* chat */
-  #chat { display: flex; flex-direction: column; gap: 10px; max-height: 44vh; overflow-y: auto; padding: 4px; }
-  .msg { border-radius: var(--radius); padding: 12px 14px; font-size: .85em; border: 2px solid var(--line); background: var(--card-2); }
-  .msg.agent { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
-  .msg.user { border-color: color-mix(in srgb, var(--blue) 55%, var(--line)); background: var(--card); }
-  .msg .who { font-size: .68em; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 4px; color: var(--muted); }
-  .msg.agent .who { color: var(--gold); } .msg.user .who { color: var(--blue); }
+/* ---------- orb ---------- */
+.orb {
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff, var(--teal-soft));
+  border: 4px solid var(--teal); margin: 20px auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 10px 40px rgba(14,124,107,.25);
+  animation: breathe 3.4s ease-in-out infinite;
+  position: relative;
+}
+.orb .mic { font-size: 3em; }
+.orb .lbl { color: var(--teal); font-weight: 900; font-size: .85em; }
+.orb.listening { border-color: var(--green); animation: pulse 1.1s ease-in-out infinite; }
+.orb.listening .lbl { color: var(--green); }
+@keyframes breathe { 0%,100%{ box-shadow: 0 10px 40px rgba(14,124,107,.2); } 50%{ box-shadow: 0 10px 60px rgba(14,124,107,.45); transform: scale(1.03); } }
+@keyframes pulse { 0%,100%{ box-shadow: 0 10px 40px rgba(30,138,76,.3); } 50%{ box-shadow: 0 10px 70px rgba(30,138,76,.6); transform: scale(1.06); } }
 
-  /* grid of KPIs */
-  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .kpi { text-align: center; }
-  .kpi .lbl { font-size: .68em; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 700; }
-  .kpi .val { margin: 4px 0 2px; }
+/* ---------- cards / sections ---------- */
+section { display: none; flex-direction: column; gap: 14px; }
+section.on { display: flex; }
+.card {
+  background: var(--card); border: 2px solid var(--line); border-radius: calc(var(--radius) + 4px);
+  padding: 18px; box-shadow: var(--shadow);
+}
+.shead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.shead h2 { margin: 0; font-size: 1em; color: var(--teal); font-weight: 900; }
+.qacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qacts button, .qacts a {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start;
+  text-decoration: none; font-size: .85em; min-height: 64px; justify-content: center;
+}
+.qacts .em { font-size: 1.3em; }
+.qacts small { color: var(--ink-2); font-size: .72em; }
 
-  /* quick actions */
-  .qacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .qacts button, .qacts a { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; text-decoration: none; }
-  .qacts .em { font-size: 1.4em; }
-  .qacts small { color: var(--muted); font-size: .68em; }
+/* KPIs — big, colored numbers */
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.kpi { background: var(--bg-2); border: 2px solid var(--line); border-radius: var(--radius); text-align: center; padding: 14px 10px; }
+.kpi .lbl { font-size: .68em; font-weight: 800; letter-spacing: .5px; color: var(--ink-2); text-transform: uppercase; }
+.kpi .val { font-size: 2em; font-weight: 900; margin: 4px 0; }
+.kpi .sub { font-size: .68em; color: var(--ink-2); }
 
-  /* list rows */
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .row:last-child { border-bottom: none; }
-  .chip { font-size: .68em; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
-  .chip.A { background: color-mix(in srgb, var(--green) 25%, transparent); color: var(--green); }
-  .chip.B { background: color-mix(in srgb, var(--amber) 25%, transparent); color: var(--amber); }
-  .chip.C { background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--muted); }
-  .check { width: 26px; height: 26px; flex: none; cursor: pointer; }
+/* chat */
+#chat { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow-y: auto; padding: 4px; }
+.msg { border-radius: var(--radius); padding: 12px 14px; font-size: .85em; border: 2px solid var(--line); background: var(--bg-2); }
+.msg.agent { border-color: color-mix(in srgb, var(--teal) 45%, var(--line)); background: var(--teal-soft); }
+.msg.user { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); background: var(--blue-soft); }
+.msg .who { font-size: .68em; font-weight: 900; letter-spacing: .6px; margin-bottom: 4px; color: var(--ink-2); }
+.msg.agent .who { color: var(--teal); } .msg.user .who { color: var(--blue); }
 
-  /* toast */
-  #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--gold); color: #14100a; font-weight: 800; padding: 10px 18px; border-radius: 14px; font-size: .8em; max-width: 90vw; text-align: center; }
+/* rows / chips */
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: none; }
+.chip { font-size: .68em; font-weight: 900; padding: 4px 12px; border-radius: 999px; }
+.chip.A { background: var(--green-soft); color: var(--green); }
+.chip.B { background: var(--amber-soft); color: var(--amber); }
+.chip.C { background: var(--bg-2); color: var(--ink-2); }
 
-  /* eyes-closed overlay */
-  #dim { position: fixed; inset: 0; z-index: 70; background: #05070a; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 28px; text-align: center; }
-  #dim .orb { width: 230px; height: 230px; margin: auto; }
+/* inputs */
+.inp {
+  width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--bg); color: var(--ink); font-family: inherit; font-size: .9em; padding: 10px 14px;
+}
+.inp:focus { outline: none; border-color: var(--teal); }
+select.inp { appearance: none; }
+label.lbl { font-size: .72em; font-weight: 800; color: var(--ink-2); display: block; margin-bottom: 4px; }
 
-  /* input line */
-  .type-line { display: flex; gap: 8px; }
-  .type-line input { flex: 1; min-height: 54px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 8px 14px; font-size: .8em; }
+/* bottom nav */
+nav.bottom {
+  position: fixed; bottom: 0; inset-inline: 0; z-index: 40; background: var(--card);
+  border-top: 2px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px;
+  box-shadow: 0 -4px 20px rgba(30,34,41,.08);
+}
+nav.bottom button {
+  min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 14px; background: transparent; border: 2px solid transparent; font-size: .68em; font-weight: 800; padding: 6px;
+  color: var(--ink-2); box-shadow: none;
+}
+nav.bottom button .em { font-size: 1.5em; }
+nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
 
-  section { display: none; flex-direction: column; gap: 14px; }
-  section.on { display: flex; }
-  h2 { font-size: 1em; margin: 0; color: var(--gold); letter-spacing: .4px; }
-  .shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .shead button { min-height: 44px; font-size: .7em; }
+/* toast */
+#toast {
+  position: fixed; top: 78px; inset-inline: 0; margin-inline: auto; width: min(480px, 90vw);
+  z-index: 60; background: var(--ink); color: #fff; font-weight: 700; padding: 12px 18px;
+  border-radius: 16px; font-size: .8em; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.25);
+}
+
+/* eyes-closed overlay */
+#dim {
+  position: fixed; inset: 0; z-index: 70; background: #05070a; color: #F3EFE4;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 28px; text-align: center;
+}
+#dim .orb { border-color: var(--gold); background: #14171a; }
+#dim .orb .lbl { color: var(--gold); }
+
+/* settings steps */
+.step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+.step:last-child { border-bottom: none; }
+.step .n {
+  width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--teal); color: #fff;
+  font-weight: 900; font-size: 1.2em; display: flex; align-items: center; justify-content: center;
+}
+.step .tx { font-size: .85em; }
+.step a { font-weight: 800; }
+
+/* pin screen */
+#pinScreen {
+  position: fixed; inset: 0; z-index: 80; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+}
+#pinScreen .card { width: 100%; max-width: 340px; }
+
+/* type line */
+.type-line { display: flex; gap: 8px; }
+.type-line input { flex: 1; }
+
+/* connection result box */
+.conn-box { border-radius: 14px; padding: 12px 14px; font-weight: 800; font-size: .85em; }
 </style>
 </head>
 <body>
-<div id="toast" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div>
 
 <header>
-  <div style="display:flex;align-items:center;gap:10px;min-width:0">
-    <div id="dot" class="status-dot" title="وضع النظام"></div>
+  <div class="brand">
+    <div class="avatar" aria-hidden="true">م</div>
     <div>
-      <h1>NILE VOICE</h1>
-      <div class="sub">نيل العقارية · وكيل Moaz الصوتي · 01015470360</div>
+      <div class="name">Moaz Voice</div>
+      <div class="who">مرحبًا يا <b>Moaz</b> · نيل العقارية · 01015470360</div>
     </div>
   </div>
-  <div style="display:flex;gap:6px;flex:none">
-    <button id="btnXl" class="tabular" aria-label="حجم الخط">أ+</button>
-    <button id="btnSpeak" aria-label="السرودة الصوتية">🔊 تشغيل</button>
-    <button id="btnDim" aria-label="وضع الإغماض">👁️ إغماض</button>
+  <div class="hdr-actions">
+    <button id="btnXl" class="tabular btn-sm" aria-label="حجم الخط">أ+</button>
+    <button id="btnSpeak" class="btn-sm" aria-label="تشغيل/إيقاف الصوت">🔊</button>
+    <button id="btnDim" class="btn-sm" aria-label="وضع الإغماض">👁️ إغماض</button>
   </div>
 </header>
 
 <main id="app">
 
-  <!-- ===== TAB: AGENT ===== -->
+  <!-- ===== TAB 1: THE AGENT (home) ===== -->
   <section id="tab-agent" class="on">
     <div class="card" style="text-align:center">
       <div class="shead" style="text-align:start">
-        <h2>وكيلك الصوتي</h2>
-        <span class="muted" id="aiStatus">وضع غير متصل — يعمل بالمخزون المحلي</span>
+        <h2>مرحبًا يا Moaz — وكيلك الصوتي</h2>
+        <span id="aiStatus" class="chip warn-bg">غير متصل</span>
       </div>
       <button id="orb" class="orb" aria-label="اضغط وتكلم مع الوكيل">
-        <span class="mic-emoji">🎙️</span>
+        <span class="mic" aria-hidden="true">🎙️</span>
         <span class="lbl" id="orbLbl">اضغط وتكلم</span>
       </button>
-      <div class="qacts">
+      <p class="muted" style="margin-top:-6px">اتكلم بالعربي المصري — الوكيل هيسمعك ويرد عليك بصوت.</p>
+      <div class="qacts" style="margin-top:12px">
         <button id="qStand"><span class="em">📍</span>أين أقف دلوقتي؟</button>
         <button id="qNext"><span class="em">⏭️</span>إيه الخطوة الجاية؟</button>
-        <button id="qBrief"><span class="em">🔊</span>ملّخص يومي</button>
+        <button id="qBrief"><span class="em">🔊</span>ملخص يومي يا Moaz</button>
         <button id="qPlan"><span class="em">📚</span>اسمع الخطة كاملة</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="shead"><h2>محادثة الوكيل</h2>
-        <button id="replay">🔊 اعرض الأخيرة</button>
+      <div class="shead">
+        <h2>محادثة Moaz والوكيل</h2>
+        <button id="replay" class="btn-sm">🔊 اعرض الأخيرة</button>
       </div>
       <div id="chat"></div>
-      <form id="chatForm" class="type-line">
-        <input id="chatIn" type="text" placeholder="اكتب أو استخدم الميكرفون..." autocomplete="off" />
-        <button type="submit" class="btn-gold">إرسال</button>
+      <form id="chatForm" class="type-line" style="margin-top:10px">
+        <input id="chatIn" type="text" class="inp" placeholder="اكتب أو استعمل الميكروفون..." autocomplete="off" />
+        <button type="submit" class="btn-primary">إرسال</button>
       </form>
     </div>
-
-    <div class="card">
-      <div class="shead"><h2>اتصال الذكاء الاصطناعي (Gemini)</h2><button id="btnConn" class="btn-green">اختبر الاتصال</button></div>
-      <p class="muted">صوّل مفتاح Gemini API من الأداة، واضغط <b>اختبر الاتصال</b>. لو في مشكلة هتلاقيها هنا بصريًا — مفيش فشل صامت زي المرات اللي فاتت.</p>
-      <input id="gemKey" type="password" placeholder="AIza..." style="width:100%;min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;font-size:.8em" />
-      <div id="connResult" class="muted" style="margin-top:8px">لم يتم اختبار الاتصال بعد.</div>
-    </div>
   </section>
 
-  <!-- ===== TAB: PULSE ===== -->
+  <!-- ===== TAB 2: PULSE ===== -->
   <section id="tab-pulse">
     <div class="card">
-      <div class="shead"><h2>نبض الحملة النهاردة</h2><button id="spKpi">🔊 اقرأ الأرقام</button></div>
-      <div id="campBadge" class="tabular" style="font-weight:900"></div>
-      <div class="kpis" style="margin-top:10px">
-        <div class="card kpi"><div class="lbl">ميزانية اليوم</div><div id="kBudget" class="num-big tabular" style="color:var(--gold)">–</div><div class="muted">جنيه / يوم</div></div>
-        <div class="card kpi"><div class="lbl">مصرف النهاردة</div><div id="kSpend" class="num-big tabular" style="color:var(--ink)">–</div><div class="muted">جنيه</div></div>
-        <div class="card kpi"><div class="lbl">مؤهل / إجمالي</div><div id="kLeads" class="num-big tabular" style="color:var(--green)">–</div><div id="kCpl" class="muted">–</div></div>
-        <div class="card kpi"><div class="lbl">سرعة رد واتساب</div><div id="kReply" class="num-big tabular">–</div><div class="muted">هدف أقل من 5 دقائق</div></div>
+      <div class="shead"><h2>نبض حملة Moaz النهاردة</h2><button id="spKpi" class="btn-sm">🔊 اقرأ الأرقام</button></div>
+      <div id="campBadge" class="chip teal-bg tabular" style="margin-top:8px;display:inline-block"></div>
+      <div class="kpis" style="margin-top:14px">
+        <div class="kpi"><div class="lbl">ميزانية اليوم</div><div id="kBudget" class="val tabular" style="color:var(--gold)">–</div><div class="sub">جنيه / يوم</div></div>
+        <div class="kpi"><div class="lbl">مصرف النهاردة</div><div id="kSpend" class="val tabular" style="color:var(--ink)">–</div><div class="sub">جنيه</div></div>
+        <div class="kpi"><div class="lbl">مؤهل / إجمالي</div><div id="kLeads" class="val tabular" style="color:var(--green)">–</div><div id="kCpl" class="sub">–</div></div>
+        <div class="kpi"><div class="lbl">سرعة رد واتساب</div><div id="kReply" class="val tabular">–</div><div class="sub">هدف أقل من 5 دقائق</div></div>
       </div>
-      <div style="margin-top:14px">
-        <b class="muted" style="font-size:.75em">حدّث الأرقام أو استورد CSV من Meta Ads</b>
+      <div style="margin-top:16px">
+        <b class="muted">حدّث الأرقام يا Moaz أو استورد CSV من Meta Ads</b>
         <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px">
-          <input id="inSpend" type="number" placeholder="المصرف" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px;font-size:.8em" />
-          <input id="inReply" type="number" placeholder="الرد (دقيقة)" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px;font-size:.8em" />
-          <button id="savePulse">حفظ وتقييم</button>
+          <div><span class="lbl">المصرف (جنيه)</span><input id="inSpend" type="number" class="inp tabular" placeholder="0"></div>
+          <div><span class="lbl">الرد (دقيقة)</span><input id="inReply" type="number" class="inp tabular" placeholder="0"></div>
+          <button id="savePulse" class="btn-primary" style="align-self:end">حفظ وتقييم</button>
         </div>
-        <label style="display:block;margin-top:8px"><span class="muted">استيراد CSV من ميتا</span>
-          <input id="csvIn" type="file" accept=".csv,text/csv" style="color:var(--muted);font-size:.75em" />
-        </label>
+        <div style="margin-top:8px">
+          <span class="lbl">استيراد ملف CSV من ميتا</span>
+          <input id="csvIn" type="file" accept=".csv,text/csv" class="muted" style="width:100%;font-size:.75em" />
+        </div>
       </div>
     </div>
 
-    <div class="card" style="border-color:var(--gold)">
-      <div class="shead"><h2>حلقة التقييم الذاتي</h2><button id="reeval">🔄 أعد التفكير</button></div>
-      <h3 id="evTitle" style="margin:10px 0 6px;font-size:1em"></h3>
+    <div class="card" style="border-color:var(--teal)">
+      <div class="shead"><h2>حلقة التقييم الذاتي</h2><button id="reeval" class="btn-sm">🔄 أعد التفكير</button></div>
+      <h3 id="evTitle" style="margin:12px 0 4px;font-size:1em;color:var(--ink)"></h3>
       <div class="muted" id="evWhy" style="font-size:.8em"></div>
-      <div class="muted" id="evCrit" style="font-size:.75em;margin-top:6px;color:var(--amber)"></div>
+      <div class="warn-bg rounded" id="evCrit" style="font-size:.75em;margin-top:8px;padding:8px 10px;border-radius:10px"></div>
       <div id="evAct" style="margin-top:10px;font-weight:800;font-size:.9em"></div>
       <div class="qacts" style="margin-top:12px">
-        <button id="approve" class="btn-green">✅ اقبل وتطبيق</button>
-        <button id="reject" class="btn-red">✖ ارفض وسّع</button>
+        <button id="approve" class="btn-primary">✅ اقبل وتطبق يا Moaz</button>
+        <button id="reject" class="btn-danger">✖ ارفض وسّع</button>
       </div>
     </div>
   </section>
 
-  <!-- ===== TAB: LEADS ===== -->
+  <!-- ===== TAB 3: LEADS ===== -->
   <section id="tab-leads">
     <div class="card">
-      <div class="shead"><h2>تصنيف العملاء المحتملين</h2><button id="spLeads">🔊 اقرأ العملاء</button></div>
-      <div class="tabular" style="font-size:1.3em;font-weight:900;color:var(--gold)">01015470360</div>
-      <div class="muted">A = جاهز للمعاينة — اتصل فورًا. B = أرسل البروشر واتابع بعد ٢٤ ساعة. C = ضوضاء — ماتشغلش عليها.</div>
+      <div class="shead"><h2>فرز عملاء Moaz</h2><button id="spLeads" class="btn-sm">🔊 اقرأ العملاء</button></div>
+      <div class="tabular" style="font-size:1.4em;font-weight:900;color:var(--teal);margin-top:4px">01015470360</div>
+      <div class="muted">A = جاهز للمعاينة — اتصل فورًا · B = بروشر ومتابعة 24 ساعة · C = ضوضاء — متتبعهاش</div>
     </div>
     <div class="card">
-      <h2>سجل عميل جديد</h2>
-      <div style="display:grid;gap:8px">
-        <input id="lName" type="text" placeholder="اسم العميل" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;font-size:.8em" />
-        <input id="lPhone" type="tel" placeholder="الهاتف 010..." style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;font-size:.8em" />
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">سجّل عميل جديد يا Moaz</h2>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <div><span class="lbl">اسم العميل</span><input id="lName" type="text" class="inp" placeholder="مثال: أحمد سمير"></div>
+        <div><span class="lbl">الهاتف</span><input id="lPhone" type="tel" class="inp tabular" placeholder="010..."></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <select id="lCompound" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:.8em">
-            <option>R5 Villas (Hero)</option><option>Compound One</option><option>Hyde Park</option><option>New Garden City</option><option>K40 Katameya</option>
-          </select>
-          <select id="lTier" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:.8em">
-            <option value="A">A — ساخن جاهز</option><option value="B">B — يحتاج متابعة</option><option value="C">C — ضوضاء</option>
-          </select>
+          <div><span class="lbl">المجمع</span>
+            <select id="lCompound" class="inp">
+              <option>R5 Villas (البطل)</option><option>Compound One</option><option>Hyde Park</option>
+              <option>New Garden City</option><option>K40 Katameya</option>
+            </select>
+          </div>
+          <div><span class="lbl">المستوى</span>
+            <select id="lTier" class="inp">
+              <option value="A">A — ساخن جاهز</option><option value="B">B — يحتاج متابعة</option><option value="C">C — ضوضاء</option>
+            </select>
+          </div>
         </div>
-        <button id="addLead" class="btn-gold">سجّل + درّبني</button>
+        <button id="addLead" class="btn-gold" style="width:100%">سجّل ودرّبني</button>
       </div>
     </div>
     <div id="leadList" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
 
-  <!-- ===== TAB: VAULT ===== -->
-  <section id="tab-vault">
-    <div class="card">
-      <h2>الصوت واللغة</h2>
-      <select id="vLang" style="width:100%;min-height:54px;border-radius:14px;border:2px solid var(--gold);background:var(--bg);color:var(--ink);font-size:.85em;font-weight:700">
-        <option value="ar-EG">🇪🇬 عربي مصري</option>
-        <option value="en-US">🇬🇧 English</option>
-      </select>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-        <label class="muted">السرعة <b id="rateV" class="tabular">0.95</b>
-          <input id="rateR" type="range" min="0.75" max="1.25" step="0.05" value="0.95" style="width:100%;accent-color:var(--gold)" /></label>
-        <label class="مuted">الطبقة <b id="pitchV" class="tabular">0.9</b>
-          <input id="pitchR" type="range" min="0.7" max="1.2" step="0.05" value="0.9" style="width:100%;accent-color:var(--gold)" /></label>
+  <!-- ===== TAB 4: SETTINGS (the real one, with API key flow) ===== -->
+  <section id="tab-settings">
+    <div class="card" style="border-color:var(--teal)">
+      <h2 style="color:var(--teal);font-weight:900;font-size:1.05em">⚙️ الإعدادات — اربط الوكيل بالذكاء الاصطناعي</h2>
+      <p class="muted">عشان الوكيل يفكر في أي سؤال جديد (مش بس النوايا الجاهزة)، محتاج مفتاح Gemini API. الخطوات 3 دقايق، والزر تحت بيأكد لك إن الاتصال شغال فعلًا — مش كلام في الهوا.</p>
+
+      <div class="step">
+        <div class="n">1</div>
+        <div class="tx">
+          <b>افتح Google AI Studio (مجانًا بحسابك):</b><br>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>
+        </div>
       </div>
-      <button id="testVoice" class="btn-gold" style="width:100%;margin-top:10px">🔊 جرّب الصوت</button>
+      <div class="step">
+        <div class="n">2</div>
+        <div class="tx">
+          <b>اضغط "Create API key"</b> — هتلاقي المفتاح يبدأ بـ <span class="tabular">AIza...</span><br>
+          <b>انسخه كامل</b> (Ctrl+C). مفيش حد غيرك يقدر يشوفه على جهازك.
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div class="tx">
+          <b>ارجع للتطبيق وحوّته في الحقل ده:</b>
+          <div style="margin-top:8px">
+            <input id="gemKey" type="password" class="inp tabular" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button id="btnConn" class="btn-primary">✅ اختبر الاتصال دلوقتي</button>
+            <button id="btnShowKey" class="btn-sm">👁️ عرض المفتاح</button>
+          </div>
+          <div id="connResult" class="conn-box muted" style="margin-top:10px">ماتعملش اختبار اتصال لسه.</div>
+        </div>
+      </div>
+      <div class="muted small" style="margin-top:8px">
+        💡 المفتاح بيتخزن على جهازك فقط (localStorage). لو قفلت الخزنة برقم سري، هيتشفر مع الباقي.
+        لو مفيش مفتاح، الوكيل لسه شغال على <b>النوايا الجاهزة</b> (ملخص، موقف، خطوة جاية) من غير إنترنت.
+      </div>
     </div>
 
     <div class="card">
-      <div class="shead"><h2>مهام الوكيل</h2><button id="spLog">🔊 اقرأ السجل</button></div>
-      <p class="muted">الوكل يقدر يعمل: بحث على الويب، تحليل الأرقام وتقرير صوتي، إنشاء/تعديل ملفات (Excel وWord)، إرسال واتساب/إيميل. كل مهمة بتتسجل هنا قبل التنفيذ.</p>
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🔊 الصوت — اختار صوت عربي حقيقي</h2>
+      <p class="muted">الصوت العربي في المتصفح (speechSynthesis) ضعيف في بعض الأجهزة. عشان كده جبتلك <b>حلين</b> — الاختيار محفوظ تلقائيًا.</p>
+      <div style="display:grid;gap:10px">
+        <div>
+          <span class="lbl">مصدر الصوت العربي</span>
+          <select id="ttsEngine" class="inp">
+            <option value="auto">تلقائي: جرّب المتصفح الأول، لو الصوت مش عربي خليك على Google</option>
+            <option value="browser">المتصفح (speechSynthesis) — صوت الجهاز</option>
+            <option value="google">Google Translate TTS — عربي واضح مجاني (بيشتغل أونلاين)</option>
+          </select>
+        </div>
+        <div>
+          <span class="lbl">لغة الوكيل</span>
+          <select id="vLang" class="inp">
+            <option value="ar-EG">🇪🇬 عربي مصري</option>
+            <option value="en-US">🇬🇧 English</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><span class="lbl">السرعة <b id="rateV" class="tabular">0.9</b></span>
+            <input id="rateR" type="range" min="0.7" max="1.2" step="0.05" value="0.9" style="width:100%;accent-color:var(--teal);height:32px"></div>
+          <div><span class="lbl">الطبقة <b id="pitchV" class="tabular">1.0</b></span>
+            <input id="pitchR" type="range" min="0.7" max="1.3" step="0.05" value="1.0" style="width:100%;accent-color:var(--teal);height:32px"></div>
+        </div>
+        <button id="testVoice" class="btn-gold" style="width:100%">🔊 جرّب الصوت دلوقتي (هيتكلم معاك)</button>
+        <div id="voiceNote" class="muted small"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🧠 مهام الوكيل</h2>
+      <p class="muted">الوكيل يقدر يعمل حركات فعلية — كل حركة بتتسجل في القرار. الاختيار بـ prompts عشان مش محتاج نافذة منبثقة.</p>
       <div class="qacts" style="margin-top:10px">
-        <button id="actSearch"><span class="em">🔍</span>ابحث عن [موضوع]<small>مثال: أسعار فيلات R5 الحالية</small></button>
-        <button id="actFile"><span class="em">📄</span>إنشاء ملف<small>Excel/Word/تقرير</small></button>
-        <button id="actWa"><span class="em">💬</span>جهّز رسالة واتساب<small>لعميل محدد</small></button>
-        <button id="actReport"><span class="em">📊</span>تقرير صوتي<small>ملخص كامل للحملة</small></button>
+        <button id="actSearch"><span class="em">🔍</span>ابحث عن أي حاجة<small>مثال: أسعار R5 دلوقتي</small></button>
+        <button id="actFile"><span class="em">📄</span>انسخ ملف<small>CSV / تقرير / نسخة</small></button>
+        <button id="actWa"><span class="em">💬</span>جهّز رسالة واتساب<small>لعميلك الجديد</small></button>
+        <button id="actReport"><span class="em">📊</span>تقرير صوتي كامل<small>ملخص الحملة يا Moaz</small></button>
       </div>
-      <div id="actOut" class="muted" style="margin-top:10px;font-size:.8em"></div>
+      <div style="margin-top:10px">
+        <span class="lbl">اكتب طلب الوكيل</span>
+        <div style="display:flex;gap:8px">
+          <input id="actIn" type="text" class="inp" placeholder="مثال: قارن CPL R5 بحماة مركب وان">
+          <button id="actGo" class="btn-primary">نفّذ</button>
+        </div>
+      </div>
+      <div id="actOut" class="muted" style="margin-top:10px;font-size:.85em"></div>
     </div>
 
     <div class="card">
-      <div class="shead"><h2>الخزنة المشفرة (AES-256)</h2><button id="exportBk">⬇️ تصدير نسخة</button></div>
-      <div class="muted">قفل بياناتك (عملاء، مفتاح، قرارات) برقم سري 4 أرقام.</div>
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px">
-        <input id="pinIn" type="password" maxlength="4" inputmode="numeric" placeholder="•••• رقم سري" style="min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font-size:1.1em;letter-spacing:6px" />
-        <button id="setPin" class="btn-gold">قفل</button>
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🔐 الأمان والنسخ</h2>
+      <div style="display:grid;gap:10px">
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+          <div><span class="lbl">قفل الخزنة برقم سري 4 أرقام</span>
+            <input id="pinIn" type="password" maxlength="4" inputmode="numeric" class="inp tabular" placeholder="••••" style="text-align:center;letter-spacing:8px;font-size:1.2em"></div>
+          <button id="setPin" class="btn-primary">قفل</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="exportBk" class="btn-sm">⬇️ صدّر نسخة (JSON)</button>
+          <button id="resetAll" class="btn-danger btn-sm">🗑️ امسح كل حاجة وارجع للحدود</button>
+        </div>
       </div>
-      <button id="resetAll" class="btn-red" style="margin-top:10px;width:100%">🗑️ امسح كل الذاكرة وارجع لحدود القاهرة</button>
     </div>
   </section>
+
 </main>
 
 <nav class="bottom" aria-label="التنقل">
   <button data-tab="agent" class="on"><span class="em">🎙️</span>الوكيل</button>
-  <button data-tab="pulse"><span class="em">🧠</span>النبض</button>
+  <button data-tab="pulse"><span class="em">📈</span>النبض</button>
   <button data-tab="leads"><span class="em">📞</span>العملاء</button>
-  <button data-tab="vault"><span class="em">🔐</span>الصوت</button>
+  <button data-tab="settings"><span class="em">⚙️</span>الإعدادات</button>
+  <button data-tab="dim" id="navDim"><span class="em">🌙</span>إغماض</button>
 </nav>
 
 <!-- eyes-closed overlay -->
 <div id="dim" class="hidden">
   <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
-    <span class="muted">وضع الإغماض — صوتي فقط</span>
-    <button id="exitDim">خروج من الإغماض</button>
+    <span class="muted" style="color:#888">وضع الإغماض يا Moaz — صوت بس</span>
+    <button id="exitDim" style="min-height:48px">خروج من الإغماض</button>
   </div>
   <button id="dimOrb" class="orb" style="border-color:var(--gold)">
-    <span class="mic-emoji">🎙️</span><span class="lbl" id="dimLbl">اضغط وتكلم</span>
+    <span class="mic">🎙️</span><span class="lbl" id="dimLbl">اضغط وتكلم</span>
   </button>
   <div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-    <button id="dimBrief" class="btn-gold">🔊 ملّخص</button>
-    <button id="dimApprove" class="btn-green">✅ اقبل الحلقة</button>
+    <button id="dimBrief" class="btn-gold">🔊 ملخص</button>
+    <button id="dimApprove" class="btn-primary">✅ اقبل الحلقة</button>
   </div>
 </div>
 
-<div id="pinScreen" class="hidden" style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
-  <div class="card" style="width:100%;max-width:340px">
+<!-- PIN unlock -->
+<div id="pinScreen" class="hidden">
+  <div class="card">
     <div style="font-size:2.4em">🔐</div>
-    <h2>الخزنة المشفرة</h2>
-    <p class="muted">ادخل الرقم السري عشان تحلل بياناتك.</p>
-    <input id="unlockPin" type="password" maxlength="4" inputmode="numeric" placeholder="••••" style="width:100%;min-height:58px;text-align:center;font-size:1.4em;letter-spacing:8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)" />
-    <div id="pinErr" class="bad hidden" style="font-weight:700;font-size:.8em">تفشل فك التشفير — الرقم غلط.</div>
+    <h2 style="color:var(--teal);font-weight:900">الخزنة مقفولة يا Moaz</h2>
+    <p class="muted">ادخل الرقم السري عشان تحل بياناتك.</p>
+    <input id="unlockPin" type="password" maxlength="4" inputmode="numeric" placeholder="••••"
+      class="inp tabular" style="text-align:center;font-size:1.4em;letter-spacing:8px;margin:10px 0" />
+    <div id="pinErr" class="bad-bg" style="font-weight:800;font-size:.8em;padding:8px;border-radius:10px">تفشل فك التشفير — الرقم غلط.</div>
     <button id="doUnlock" class="btn-gold" style="width:100%;margin-top:10px">فك القفل</button>
   </div>
 </div>
 
 <script src="app.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }</script>
 </body>
 </html>

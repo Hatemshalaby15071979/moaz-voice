@@ -1,0 +1,13 @@
+# Netlify — deploy Moaz Voice as a PWA
+# The app is fully static. No build step.
+[build]
+  publish = "."
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA-style fallback is not needed (static files), but keep SW caching:
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"

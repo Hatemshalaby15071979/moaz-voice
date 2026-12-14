@@ -1,0 +1,15 @@
+{
+  "name": "moaz-voice",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Voice-first campaign agent PWA for Moaz @ Nile Real Estate",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "lint": "npx --yes eslint app.js sw.js --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022,sourceType:script",
+    "test": "node test/run-tests.js",
+    "deploy": "npx --yes netlify-cli deploy --prod"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  }
+}

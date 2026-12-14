@@ -1,0 +1,20 @@
+# CI for Moaz Voice — runs on every push (GitHub Actions)
+name: ci
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run logic tests
+        run: node test/run-tests.js
+      - name: Lint (ESLint, browser env)
+        run: npx --yes eslint@8 app.js sw.js --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022,sourceType:script --no-install
