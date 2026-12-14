@@ -25,6 +25,13 @@ jobs:
         with: { node-version: 20 }
       - name: Logic tests
         run: node test/run-tests.js
+      - name: Browser E2E tests
+        run: |
+          python3 -m pip install -q playwright
+          python3 -m playwright install chromium
+          python3 -m http.server 8000 &
+          sleep 1
+          python3 test/e2e.py http://localhost:8000
 
   deploy:
     needs: test

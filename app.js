@@ -569,6 +569,13 @@ function applyA11y(){
 
 function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); }
 
+/* ---------- defensive event binding (a missing DOM id must never kill boot) ---------- */
+function on(id, event, handler){
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, handler);
+  else console.warn('[Moaz Voice] missing element #' + id + ' — listener skipped');
+}
+
 /* ---------- event wiring ---------- */
 document.querySelectorAll('nav.bottom button').forEach(b => {
   b.addEventListener('click', () => {
@@ -584,23 +591,23 @@ document.querySelectorAll('nav.bottom button').forEach(b => {
   });
 });
 
-document.getElementById('orb').addEventListener('click', startMic);
-document.getElementById('dimOrb').addEventListener('click', startMic);
-document.getElementById('qStand').addEventListener('click', () => { const t = whereIStand(); pushChat('agent', t); speak(t, true); });
-document.getElementById('qNext').addEventListener('click', () => { const t = nextStep(); pushChat('agent', t); speak(t, true); });
-document.getElementById('qBrief').addEventListener('click', () => { const t = dailyBrief(); pushChat('agent', t); speak(t, true); });
-document.getElementById('qPlan').addEventListener('click', () => { const t = fullPlan(); pushChat('agent', t); speak(t, true); });
-document.getElementById('qMarket').addEventListener('click', () => { const t = marketContext(); pushChat('agent', t); speak(t, true); });
-document.getElementById('qLeads').addEventListener('click', () => {
+on('orb', 'click', startMic);
+on('dimOrb', 'click', startMic);
+on('qStand', 'click', () => { const t = whereIStand(); pushChat('agent', t); speak(t, true); });
+on('qNext', 'click', () => { const t = nextStep(); pushChat('agent', t); speak(t, true); });
+on('qBrief', 'click', () => { const t = dailyBrief(); pushChat('agent', t); speak(t, true); });
+on('qPlan', 'click', () => { const t = fullPlan(); pushChat('agent', t); speak(t, true); });
+on('qMarket', 'click', () => { const t = marketContext(); pushChat('agent', t); speak(t, true); });
+on('qLeads', 'click', () => {
   const hot = state.leads.filter(l => l.tier === 'A');
   const t = hot.length
     ? `عندك ${hot.length} عميل ساخن جاهز يا Moaz: ${hot.map(h => h.name + ' في ' + h.compound).join('، ')}. اتصل فيهم النهاردة قبل ما يروحوا لمنافس.`
     : 'مفيش عملاء A ساخنين لسه يا Moaz. ركز على تحويل B لأول وأحسن ريل موقع ر5.';
   pushChat('agent', t); speak(t, true);
 });
-document.getElementById('replay').addEventListener('click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
+on('replay', 'click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
 
-document.getElementById('chatForm').addEventListener('submit', e => {
+on('chatForm', 'submit', e => {
   e.preventDefault();
   const v = document.getElementById('chatIn').value.trim();
   if (!v) return;
@@ -609,18 +616,18 @@ document.getElementById('chatForm').addEventListener('submit', e => {
 });
 
 /* settings */
-document.getElementById('btnConn').addEventListener('click', testConnection);
-document.getElementById('btnShowKey').addEventListener('click', () => {
+on('btnConn', 'click', testConnection);
+on('btnShowKey', 'click', () => {
   const el = document.getElementById('gemKey');
   el.type = el.type === 'password' ? 'text' : 'password';
 });
-document.getElementById('gemKey').addEventListener('input', e => { state.gemKey = e.target.value.trim(); save(); agentStatus(); });
+on('gemKey', 'input', e => { state.gemKey = e.target.value.trim(); save(); agentStatus(); });
 
-document.getElementById('ttsEngine').addEventListener('change', e => { state.ttsEngine = e.target.value; save(); applyA11y(); });
-document.getElementById('vLang').addEventListener('change', e => { state.voiceLang = e.target.value; save(); applyA11y(); speak(e.target.value === 'ar-EG' ? 'تم تفعيل الصوت بالعربي المصري يا Moaz.' : 'تم التبديل للإنقليزي يا Moaz.', true); });
-document.getElementById('rateR').addEventListener('input', e => { state.voiceRate = Number(e.target.value); document.getElementById('rateV').textContent = e.target.value; save(); });
-document.getElementById('pitchR').addEventListener('input', e => { state.voicePitch = Number(e.target.value); document.getElementById('pitchV').textContent = e.target.value; save(); });
-document.getElementById('testVoice').addEventListener('click', () => {
+on('ttsEngine', 'change', e => { state.ttsEngine = e.target.value; save(); applyA11y(); });
+on('vLang', 'change', e => { state.voiceLang = e.target.value; save(); applyA11y(); speak(e.target.value === 'ar-EG' ? 'تم تفعيل الصوت بالعربي المصري يا Moaz.' : 'تم التبديل للإنقليزي يا Moaz.', true); });
+on('rateR', 'input', e => { state.voiceRate = Number(e.target.value); document.getElementById('rateV').textContent = e.target.value; save(); });
+on('pitchR', 'input', e => { state.voicePitch = Number(e.target.value); document.getElementById('pitchV').textContent = e.target.value; save(); });
+on('testVoice', 'click', () => {
   const s = state.voiceLang === 'ar-EG'
     ? 'أهلًا يا Moaz. أنا Moaz Voice، هساعدك حملة Nile Real Estate خطوة بخطوة وعينك مرتاحة. لو سمعتني بالعربي، تمام.'
     : 'Hello Moaz. I am Moaz Voice, your campaign mentor. Your eyes can rest.';
@@ -628,53 +635,49 @@ document.getElementById('testVoice').addEventListener('click', () => {
 });
 
 /* actions */
-document.getElementById('actSearch').addEventListener('click', actSearch);
-document.getElementById('actFile').addEventListener('click', actFile);
-document.getElementById('actWa').addEventListener('click', actWa);
-document.getElementById('actReport').addEventListener('click', actReport);
-document.getElementById('actGo').addEventListener('click', () => { const v = document.getElementById('actIn').value.trim(); if (v) askAgent(v); });
+on('actSearch', 'click', actSearch);
+on('actFile', 'click', actFile);
+on('actWa', 'click', actWa);
+on('actReport', 'click', actReport);
+on('actGo', 'click', () => { const v = document.getElementById('actIn').value.trim(); if (v) askAgent(v); });
 
 /* vault */
-document.getElementById('setPin').addEventListener('click', setPin);
-document.getElementById('doUnlock').addEventListener('click', unlock);
-document.getElementById('exportBk').addEventListener('click', exportBackup);
-document.getElementById('resetAll').addEventListener('click', () => {
+on('setPin', 'click', setPin);
+on('doUnlock', 'click', unlock);
+on('exportBk', 'click', exportBackup);
+on('resetAll', 'click', () => {
   if (!confirm('تمسح كل الذاكرة وتراجع للحدود يا Moaz؟')) return;
   localStorage.removeItem(LSK); localStorage.removeItem(ESK);
   state = defaultState(); activePin = null; save(); renderAll(); toast('تمت المسحة');
 });
 
 /* pulse */
-document.getElementById('spKpi').addEventListener('click', () => speak(dailyBrief(), true));
-document.getElementById('savePulse').addEventListener('click', () => {
+on('spKpi', 'click', () => speak(dailyBrief(), true));
+on('savePulse', 'click', () => {
   state.campaign.spentToday = Math.max(0, Number(document.getElementById('inSpend').value) || 0);
   state.campaign.replyMin = Math.max(0, Number(document.getElementById('inReply').value) || 0);
   state.campaign.loopCycle++;
   save(); renderPulse();
   speak(`تم التحديث يا Moaz. صرف ${state.campaign.spentToday} جنيه، رد ${state.campaign.replyMin} دقيقة. التوصية: ${evaluate().title}`, true);
 });
-document.getElementById('reeval').addEventListener('click', () => {
+on('reeval', 'click', () => {
   save(); renderPulse();
   const ev = evaluate();
   speak(`إعادة التقييم يا Moaz. ${ev.title}. ${ev.act}`, true);
 });
-document.getElementById('approve').addEventListener('click', approveLoop);
-document.getElementById('reject').addEventListener('click', () => {
+on('approve', 'click', approveLoop);
+on('reject', 'click', () => {
   state.decisions.push({ date: new Date().toISOString().slice(0, 10), cycle: state.campaign.loopCycle, text: 'رفضت توصية الوكيل', applied: 'الحالة بقيت زي ما هي', conf: 100 });
   save(); renderPulse();
   speak('فهمتك يا Moaz. انت المسؤول. مفيش تغيير اتطبع.', true);
 });
-document.getElementById('spLog').addEventListener('click', () => {
-  const d = state.decisions[state.decisions.length - 1];
-  speak(`آخر قرار في ${d.date} يا Moaz: ${d.text}. ${d.applied}.`, true);
-});
 
 /* leads */
-document.getElementById('spLeads').addEventListener('click', () => {
+on('spLeads', 'click', () => {
   const hot = state.leads.filter(l => l.tier === 'A');
   speak(hot.length ? `عندك ${hot.length} عميل ساخن يا Moaz: ${hot.map(h => h.name + ' في ' + h.compound).join('، ')}.` : 'لا في عملاء ساخنين لسه يا Moaz.', true);
 });
-document.getElementById('addLead').addEventListener('click', () => {
+on('addLead', 'click', () => {
   const n = document.getElementById('lName').value.trim();
   if (!n) { toast('اكتب اسم العميل يا Moaz'); return; }
   const p = document.getElementById('lPhone').value.trim() || KB.phone;
@@ -687,28 +690,28 @@ document.getElementById('addLead').addEventListener('click', () => {
   save(); renderLeads(); renderPulse();
   speak(tier === 'A' ? `سجلت عميل ساخن يا Moaz: ${n} في ${comp}. اضغط واتساب دلوقتي.` : `سجلت عميل يا Moaz: ${n} بمستوى ${tier}.`, true);
 });
-document.getElementById('leadList').addEventListener('click', e => {
+on('leadList', 'click', e => {
   const b = e.target.closest('.spLead'); if (!b) return;
   const l = state.leads.find(x => x.id === b.dataset.id);
   if (l) speak(`${l.name}، مستوى ${l.tier}، ${l.compound}. ${l.note}.`, true);
 });
 
 /* a11y */
-document.getElementById('btnXl').addEventListener('click', () => { state.xl = !state.xl; save(); applyA11y(); });
-document.getElementById('btnSpeak').addEventListener('click', () => {
+on('btnXl', 'click', () => { state.xl = !state.xl; save(); applyA11y(); });
+on('btnSpeak', 'click', () => {
   state.autoNarrate = !state.autoNarrate; save(); applyA11y();
   if (!state.autoNarrate) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
 });
-document.getElementById('btnDim').addEventListener('click', () => {
+on('btnDim', 'click', () => {
   document.getElementById('dim').classList.remove('hidden');
   speak('وضع الإغماض اتفتح يا Moaz. عينيك مرتاحين. اضغط الدائرة عشان تكلم.', true);
 });
-document.getElementById('exitDim').addEventListener('click', () => document.getElementById('dim').classList.add('hidden'));
-document.getElementById('dimBrief').addEventListener('click', () => speak(dailyBrief(), true));
-document.getElementById('dimApprove').addEventListener('click', approveLoop);
+on('exitDim', 'click', () => document.getElementById('dim').classList.add('hidden'));
+on('dimBrief', 'click', () => speak(dailyBrief(), true));
+on('dimApprove', 'click', approveLoop);
 
 /* csv */
-document.getElementById('csvIn').addEventListener('change', e => {
+on('csvIn', 'change', e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = () => {

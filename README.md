@@ -12,6 +12,15 @@ visual fallback.
 > real connection test, dual Arabic TTS, and a dev/test/CI/deploy
 > pipeline.
 
+## 🌐 Live app (deployed)
+
+**https://hatemshalaby15071979.github.io/moaz-voice/**
+
+Installable PWA on Android/iOS (Chrome/Edge) — add to home screen. GitHub Pages
+serves HTTPS, so the microphone works on mobile data too. Every push to `master`
+runs CI (logic tests + real-browser E2E + lint) and then auto-deploys (see
+`.github/workflows/deploy.yml`). Source: https://github.com/Hatemshalaby15071979/moaz-voice
+
 ## Run it locally
 
 ```bash
@@ -74,13 +83,14 @@ package.json / netlify.toml / .github/workflows/ci.yml   devops
 ## DevOps
 
 ```bash
-node test/run-tests.js        # logic tests (9 checks)
-npx eslint app.js sw.js      # lint (browser env, no config file needed)
-python3 -m http.server 8000   # run
-npx netlify-cli deploy --prod # ship (static, no build step; see netlify.toml)
+node test/run-tests.js                  # 10 logic checks
+python3 test/e2e.py http://localhost:8000  # 18 real-browser checks (Chrome/Playwright)
+npx eslint app.js sw.js                 # lint (browser env, no config file needed)
+python3 -m http.server 8000             # run locally
+git push origin master                  # CI + auto-deploy to the live URL above
 ```
 
-CI (GitHub Actions) runs the tests + lint on every push.
+CI (GitHub Actions) runs logic + browser E2E + lint on every push.
 
 ## Honest limits (what this is NOT)
 
