@@ -26,7 +26,7 @@ counts; on a phone use `https` when you deploy it (see Deploy below).
 
 | Tab | What it does |
 |-----|--------------|
-| 🎙️ **الوكيل (Agent)** | Big voice orb: tap → speak (Egyptian Arabic STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. **Gemini API key + visible "test connection" button** — the fix for the old silent failure. |
+| 🎙️ **الوكيل (Agent)** | Big voice orb: tap → speak (Egyptian Arabic STT) → the agent answers **out loud** (agent name shown in UI: **NILE VOICE**). Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. **Gemini API key + visible "test connection" button** — the fix for the old silent failure. |
 | 🧠 **النبض (Pulse)** | Big colored KPIs (budget / spent / qualified / reply-time), Meta-CSV import, and the **self-evaluating loop**: observe → self-critique → propose action → Moaz approves or rejects (his decision is logged). |
 | 📞 **العملاء (Leads)** | 5-point triage (A hot / B nurture / C noise), one-tap WhatsApp deep-link per lead, "add lead + coach me" voice. |
 | 🔐 **الصوت (Vault)** | Voice settings (ar-EG voices, rate, pitch), agent actions (**web search, create file, prep WhatsApp message, spoken report**), JSON backup, and **AES-256-GCM PIN-encrypted storage** of leads + API key + decisions. |

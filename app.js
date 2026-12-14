@@ -381,7 +381,7 @@ function pushChat(role, text){
 function renderChat(){
   const c = document.getElementById('chat');
   c.innerHTML = state.chat.map(m=>`
-    <div class="msg ${m.role}"><div class="who">${m.role==='agent'?'NIV VOICE':'Moaz'}</div>${escapeHtml(m.text)}</div>`).join('');
+    <div class="msg ${m.role}"><div class="who">${m.role==='agent'?'NILE VOICE':'Moaz'}</div>${escapeHtml(m.text)}</div>`).join('');
   c.scrollTop = c.scrollHeight;
 }
 function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
