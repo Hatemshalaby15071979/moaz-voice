@@ -35,10 +35,10 @@ Voice (mic) works on `localhost` and on any `https` host.
 
 | Tab | What it does |
 |-----|--------------|
-| 🎙️ **الوكيل (Agent)** | Big voice orb: tap → speak (ar-EG STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. |
+| 🎙️ **الوكيل (Agent)** | **Real bundled Egyptian-Arabic audio** (120 clips, free, offline, no key/card). Big voice orb: tap → speak (ar-EG STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. |
 | 📈 **النبض (Pulse)** | Big colored KPIs (budget / spent / qualified / reply-time), Meta-CSV import, and the **self-evaluating loop**: observe → self-critique → propose → Moaz approves or rejects (his decision, logged). |
 | 📞 **العملاء (Leads)** | 5-point triage (A hot / B nurture / C noise), one-tap WhatsApp deep-link per lead, "add lead + coach me". |
-| ⚙️ **الإعدادات (Settings)** | **The API-key flow done properly**: 3 numbered steps with the live link to `aistudio.google.com/app/apikey`, a paste field, and a **"اختبر الاتصال"** button that actually calls Gemini and shows ✓/✗ with the real HTTP status — no silent failures. Plus: Arabic voice engine (browser vs Google TTS), rate/pitch, agent actions (search / file / WhatsApp / report), AES-256 PIN vault, backup/reset. |
+| ⚙️ **الإعدادات (Settings)** | **Voice-first, no key required**: 3 numbered steps with the live link to `aistudio.google.com/app/apikey`, a paste field, and a **"اختبر الاتصال"** button that actually calls Gemini and shows ✓/✗ with the real HTTP status — no silent failures. Plus: Arabic voice engine (browser vs Google TTS), rate/pitch, agent actions (search / file / WhatsApp / report), AES-256 PIN vault, backup/reset. |
 
 Always available (no API key, no network):
 - **Eyes-closed mode** (🌙): black screen, giant orb, voice only.
@@ -53,12 +53,13 @@ Always available (no API key, no network):
 - The Settings steps say "امسح يا Moaz...", "ارجع للتطبيق يا Moaz...".
 
 ### The two fixes that matter
-1. **Arabic voice actually works.** v1 relied on `speechSynthesis` alone,
-   which is often *not* Arabic on a given device. v2 uses a **dual engine**:
-   - `auto` (default): browser Arabic voice if the OS has one; otherwise
-     falls back to **Google Translate TTS** (free, no key, clearly Arabic,
-     needs internet).
-   - Moaz can force either from Settings → "مصدر الصوت العربي".
+1. **Arabic voice actually works now.** Browser `speechSynthesis` usually has
+   no Arabic voice, and Google Translate TTS returns **404 from any hosted
+   origin** (verified) — so both old approaches failed silently. The app now
+   ships **real Egyptian-Arabic MP3 clips** generated with `gTTS` (free, no
+   key/card) in `voice/clips`, and plays them sequentially with number clips.
+   `tools/generate_voice.py` regenerates them. Everything spoken in the guided
+   flows is these files — it works with the network completely blocked.
 2. **The API key flow is real.** Settings tab → 3 numbered steps → paste →
    "اختبر الاتصال" → the app calls `gemini-2.5-flash` and prints the exact
    result or the exact HTTP error. If the key is missing or dead, the agent
@@ -96,8 +97,8 @@ package.json / netlify.toml / .github/workflows/ci.yml   devops
 ## DevOps
 
 ```bash
-node test/run-tests.js                  # 15 logic checks (incl. model fallback)
-python3 test/e2e.py http://localhost:8000  # 21 real-browser checks (Chrome/Playwright)
+node test/run-tests.js                  # 15 logic checks
+python3 test/e2e.py http://localhost:8000  # 19 browser checks — asserts REAL audio playback, offline, no key
 npx eslint app.js sw.js                 # lint (browser env, no config file needed)
 python3 -m http.server 8000             # run locally
 git push origin master                  # CI + auto-deploy to the live URL above

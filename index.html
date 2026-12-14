@@ -353,7 +353,8 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
   <!-- ===== TAB 4: SETTINGS (the real one, with API key flow) ===== -->
   <section id="tab-settings">
     <div class="card" style="border-color:var(--teal)">
-      <h2 style="color:var(--teal);font-weight:900;font-size:1.05em">⚙️ الإعدادات — اربط الوكيل بالذكاء الاصطناعي</h2>
+      <h2 style="color:var(--teal);font-weight:900;font-size:1.05em">⚙️ الإعدادات والصوت</h2>
+      <div class="conn-box ok-bg" style="margin-bottom:10px">✅ التطبيق شغال بالكامل بدون مفتاح، بدون بطاقة، وبدون إنترنت. الصوت العربي ملفات محمّلة جوه التطبيق. المفتاح ده اختياري للأسئلة المفتوحة فقط.</div>
       <p class="muted">عشان الوكيل يفكر في أي سؤال جديد (مش بس النوايا الجاهزة)، محتاج مفتاح Gemini API. الخطوات 3 دقايق، والزر تحت بيأكد لك إن الاتصال شغال فعلًا — مش كلام في الهوا.<br><b class="ok">الخطة المجانية (Free tier) شغالة بدون بطاقة ائتمان أو أي دفع.</b></p>
 
       <div class="step">
@@ -390,10 +391,10 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
             </select>
           </div>
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-            <button id="btnConn" class="btn-primary">✅ اختبر الاتصال دلوقتي</button>
+            <button id="btnConn" class="btn-primary">✅ اختبر الصوت والاتصال</button>
             <button id="btnShowKey" class="btn-sm">👁️ عرض المفتاح</button>
           </div>
-          <div id="connResult" class="conn-box muted" style="margin-top:10px">ماتعملش اختبار اتصال لسه. المفتاح المجاني ما بيطلبش بطاقة.</div>
+          <div id="connResult" class="conn-box muted" style="margin-top:10px">ماتعملش اختبار لسه. لو مفيش مفتاح، الزر هيختبر الصوت العربي ويقولك إن التطبيق شغال بالكامل بدون مفتاح.</div>
         </div>
       </div>
       <div class="muted small" style="margin-top:8px">
@@ -409,9 +410,7 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
         <div>
           <span class="lbl">مصدر الصوت العربي</span>
           <select id="ttsEngine" class="inp">
-            <option value="auto">تلقائي: جرّب المتصفح الأول، لو الصوت مش عربي خليك على Google</option>
-            <option value="browser">المتصفح (speechSynthesis) — صوت الجهاز</option>
-            <option value="google">Google Translate TTS — عربي واضح مجاني (بيشتغل أونلاين)</option>
+            <option value="bundled">ملفات عربية محمّلة — شغالة بدون إنترنت أو مفتاح (موصى به)</option>
           </select>
         </div>
         <div>
