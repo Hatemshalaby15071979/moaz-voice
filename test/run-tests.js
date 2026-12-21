@@ -39,7 +39,7 @@ global.prompt = () => null;
 global.addEventListener = () => {};
 
 // expose internals for tests
-const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure, parseTaskCommand, handleTaskCommand, renderTasks, fileKindFromInput };\n';
+const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure, parseTaskCommand, handleTaskCommand, renderTasks, fileKindFromInput, micDeviceOptions, pickDefaultMic };\n';
 (0, eval)(patched);
 const nv = globalThis.__nv;
 
@@ -179,6 +179,37 @@ t('fileKindFromInput(): detects csv / report / json from text', () => {
   assert.strictEqual(nv.fileKindFromInput('عمل ملف تقرير'), '2');
   assert.strictEqual(nv.fileKindFromInput('أنشئ نسخة JSON'), '3');
   assert.strictEqual(nv.fileKindFromInput('أنشئ ملف'), null);
+});
+
+// ---- mic auto-detection pure-helper tests ----
+t('micDeviceOptions(): always offers a system-default option + one per input', () => {
+  const devices = [
+    { kind: 'audiooutput', deviceId: 'out0', label: 'Speakers' },
+    { kind: 'audioinput', deviceId: 'micA', label: 'Laptop Mic' },
+    { kind: 'audioinput', deviceId: 'micB', label: '' },
+  ];
+  const opts = nv.micDeviceOptions(devices);
+  assert.ok(opts.some(o => o.value === 'default'));
+  assert.strictEqual(opts.length, 3); // 1 default + 2 inputs
+  assert.ok(opts.some(o => o.value === 'micA' && /Laptop Mic/.test(o.label)));
+});
+
+t('micDeviceOptions(): no inputs -> only the default option', () => {
+  const opts = nv.micDeviceOptions([{ kind: 'videoinput', deviceId: 'cam', label: 'Cam' }]);
+  assert.strictEqual(opts.length, 1);
+  assert.strictEqual(opts[0].value, 'default');
+});
+
+t('pickDefaultMic(): prefers deviceId=default, else first input, else null', () => {
+  assert.strictEqual(nv.pickDefaultMic([]), null);
+  assert.strictEqual(nv.pickDefaultMic([{ kind: 'audioinput', deviceId: 'x' }]).deviceId, 'x');
+  const tagged = [{ kind: 'audioinput', deviceId: 'a' }, { kind: 'audioinput', deviceId: 'default' }];
+  assert.strictEqual(nv.pickDefaultMic(tagged).deviceId, 'default');
+});
+
+t('state.mic defaults to system default (auto)', () => {
+  assert.strictEqual(nv.defaultState().mic.deviceId, 'default');
+  assert.strictEqual(nv.defaultState().mic.auto, true);
 });
 
 // ---- Gemini free-tier model fallback tests ----

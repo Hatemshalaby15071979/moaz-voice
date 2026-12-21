@@ -78,6 +78,7 @@ function defaultState() {
     campaign: { dailyBudget: 1500, spentToday: 0, replyMin: 0, status: 'ACTIVE', loopCycle: 0 },
     plan: JSON.parse(JSON.stringify(PLAN_PHASES)),
     tasks: [],
+    mic: { deviceId: 'default', auto: true },
     leads: [
       { id: 'l1', name: 'هشام الدين', phone: '01015470360', compound: 'R5 Villas', tier: 'A', note: 'طلب معاينة الجمعة', time: '10:15' },
       { id: 'l2', name: 'ناديا سمير', phone: '01001001938', compound: 'Compound One', tier: 'B', note: 'سألت عن خطة دفع 2 غرفة', time: '11:40' },
@@ -370,6 +371,61 @@ function routeActionInput(t){
   if (low.includes('ملف')) { actFile(); return; }
   if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور') || low.includes('سعر')) { actSearch(); return; }
   converse(t);
+}
+
+/* ---------- mic auto-detection: find the default mic (laptop + mobile, any browser) ----------
+   Auto-detects on load and re-detects on plug/unplug. Device labels are only exposed after
+   permission, so we unlock them with a brief, stopped audio capture. The pure helpers
+   (micDeviceOptions / pickDefaultMic) are unit-tested in test/run-tests.js. */
+let micDevices = [];
+async function detectMics(){
+  const sel = document.getElementById('micSelect');
+  const status = document.getElementById('micStatus');
+  if (!sel) return;
+  let devices = [];
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { devices = []; }
+  }
+  if (devices.some(d => d.kind === 'audioinput' && !d.label) &&
+      navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      st.getTracks().forEach(tr => tr.stop());
+      devices = await navigator.mediaDevices.enumerateDevices();
+    } catch (e) { /* denied / no device — keep the label-less list */ }
+  }
+  micDevices = devices;
+  const opts = micDeviceOptions(devices);
+  sel.innerHTML = '';
+  opts.forEach(o => {
+    const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; sel.appendChild(op);
+  });
+  const cur = state.mic && state.mic.deviceId;
+  sel.value = (cur && sel.querySelector('option[value="' + cur + '"]')) ? cur : 'default';
+  if (!status) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+    status.textContent = '⚠️ المتصفح ده مش بيدعم كشف الميكروفون — افتح التطبيق في متصفح إنترنت حديث.';
+    status.className = 'conn-box warn-bg';
+    return;
+  }
+  const inputs = devices.filter(d => d.kind === 'audioinput');
+  if (!inputs.length) {
+    status.textContent = '🔴 مفيش ميكروفون موصّل. اوصّل ميك (لابتوب أو موبايل) — التطبيق هيكتشفه فورًا.';
+    status.className = 'conn-box warn-bg';
+  } else {
+    const chosen = sel.value === 'default' ? pickDefaultMic(devices)
+      : (devices.find(d => d.deviceId === sel.value) || pickDefaultMic(devices));
+    const name = (chosen && chosen.label && chosen.label.trim()) ? chosen.label.trim() : 'الافتراضي';
+    status.textContent = '✅ اتكشف ' + inputs.length + ' ميك تلقائيًا. الميك الحالي: ' + name + '. القائمة بيتحدّث فور أي توصيل أو فصل.';
+    status.className = 'conn-box ok-bg';
+  }
+}
+function watchMicChanges(){
+  if (!navigator.mediaDevices) return;
+  try { navigator.mediaDevices.ondevicechange = detectMics; } catch (e) { /* ignore */ }
+  if (typeof navigator.mediaDevices.addEventListener === 'function') {
+    try { navigator.mediaDevices.addEventListener('devicechange', detectMics); } catch (e) { /* ignore */ }
+  }
 }
 
 /* ---------- tasks (personal + learning, voice-driven) ---------- */
@@ -828,6 +884,22 @@ function fileKindFromInput(text){
   if (/json/i.test(text)) return '3';
   return null;
 }
+/* ---------- mic auto-detection (pure, unit-testable helpers) ---------- */
+function micDeviceOptions(devices){
+  const list = Array.isArray(devices) ? devices : [];
+  const inputs = list.filter(d => d && d.kind === 'audioinput');
+  const opts = [];
+  if (!inputs.some(d => d.deviceId === 'default')) opts.push({ value: 'default', label: 'الافتراضي للنظام (Auto)' });
+  inputs.forEach((d, i) => {
+    const label = (d.label && d.label.trim()) || ('ميكروفون ' + (i + 1));
+    opts.push({ value: d.deviceId, label: d.deviceId === 'default' ? ('الافتراضي للنظام — ' + label) : label });
+  });
+  return opts;
+}
+function pickDefaultMic(devices){
+  const inputs = (Array.isArray(devices) ? devices : []).filter(d => d && d.kind === 'audioinput');
+  return inputs.find(d => d.deviceId === 'default') || inputs[0] || null;
+}
 function actSearch(){
   const el = document.getElementById('actIn');
   let q = el.value.trim();
@@ -905,13 +977,13 @@ async function setPin(){
 async function unlock(){
   const pin = document.getElementById('unlockPin').value.trim();
   const env = JSON.parse(localStorage.getItem(ESK) || 'null');
-  if (!env) { hidePin(); state = defaultState(); load(); renderAll(); return; }
+  if (!env) { hidePin(); state = defaultState(); load(); renderAll(); detectMics(); return; }
   try {
     const key = await deriveKey(pin, b64d(env.salt));
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, key, b64d(env.ct));
     state = JSON.parse(new TextDecoder().decode(pt));
     activePin = pin;
-    hidePin(); renderAll(); say('pin_open');
+    hidePin(); renderAll(); detectMics(); say('pin_open');
   } catch (e) { document.getElementById('pinErr').classList.remove('hidden'); }
 }
 function showPin(){ const s = document.getElementById('pinScreen'); s.classList.remove('hidden'); s.style.display = 'flex'; }
@@ -937,6 +1009,8 @@ function applyA11y(){
   const ms = document.getElementById('gemModel');
   if (ms) ms.value = state.gemModel || 'auto';
   document.getElementById('ttsEngine').value = state.ttsEngine;
+  const msel = document.getElementById('micSelect');
+  if (msel && msel.querySelector('option[value="' + ((state.mic && state.mic.deviceId) || 'default') + '"]')) msel.value = (state.mic && state.mic.deviceId) || 'default';
   const note = document.getElementById('voiceNote');
   note.textContent = state.gemKey && state.ttsEngine === 'neural'
     ? 'شغال بصوت Gemini 3.8 Flash TTS — صوت استوديو بالعامية المصرية من ميزانيتك المجانية (بدون بطاقة).'
@@ -1019,6 +1093,8 @@ on('ttsEngine', 'change', e => { state.ttsEngine = e.target.value; save(); apply
 on('vLang', 'change', e => { state.voiceLang = e.target.value; save(); applyA11y(); say(e.target.value === 'ar-EG' ? 'voice_ar' : 'voice_en'); });
 on('rateR', 'input', e => { state.voiceRate = Number(e.target.value); document.getElementById('rateV').textContent = e.target.value; save(); });
 on('pitchR', 'input', e => { state.voicePitch = Number(e.target.value); document.getElementById('pitchV').textContent = e.target.value; save(); });
+on('micSelect', 'change', e => { state.mic = state.mic || { deviceId: 'default' }; state.mic.deviceId = e.target.value; state.mic.auto = e.target.value === 'default'; save(); });
+on('micRefresh', 'click', () => { detectMics(); });
 on('testVoice', 'click', () => {
   const s = state.voiceLang === 'ar-EG'
     ? 'أهلًا يا Moaz. أنا Moaz Voice، هساعدك حملة Nile Real Estate خطوة بخطوة وعينك مرتاحة. لو سمعتني بالعربي، تمام.'
@@ -1124,6 +1200,7 @@ on('csvIn', 'change', e => {
   load();
   loadVoice().finally(() => {
     renderAll();
+    detectMics(); watchMicChanges();
     if (!localStorage.getItem(LSK)) { say('greet'); agentPrompt('قولي يا موز، إيه اللي شاغلك في الحملة دلوقتي؟'); }
   });
 })();

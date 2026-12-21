@@ -159,6 +159,15 @@ function check(name, cond, extra) {
   check('voice file request captured into actIn', (await page.inputValue('#actIn')).includes('تقرير'));
   check('voice file action output shows saved file', (await page.locator('#actOut').innerText()).includes('تحفظ الملف'));
 
+  // Always-dark theme (hardcoded — does not follow OS light mode)
+  check('app declares color-scheme: dark', (await page.locator('meta[name="color-scheme"]').getAttribute('content')) === 'dark');
+  check('app background is dark (near-black)', (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(11, 15, 20)');
+
+  // Mic auto-detection settings (default mic auto-found on load, list self-updates)
+  check('mic auto-detect card present', (await page.locator('#micSelect').count()) === 1 && await page.locator('#micStatus').isVisible());
+  check('mic list has the default option', (await page.locator('#micSelect option').count()) >= 1);
+  check('mic status message rendered', (await page.locator('#micStatus').innerText()).length > 10);
+
   check('no uncaught page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 
   await browser.close();

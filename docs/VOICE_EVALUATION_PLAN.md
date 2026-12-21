@@ -30,9 +30,9 @@ Observed output (this pass):
 
 | Suite | Result |
 |---|---|
-| `node test/run-tests.js` | 24 passed, 0 failed |
-| `node test/e2e.js` (playwright under `/tmp/opencode/e2e`) | 34 passed, 0 failed |
-| `python3 test/e2e.py` | 26 passed, 0 failed |
+| `node test/run-tests.js` | 28 passed, 0 failed |
+| `node test/e2e.js` (playwright under `/tmp/opencode/e2e`) | 39 passed, 0 failed |
+| `python3 test/e2e.py` | 31 passed, 0 failed |
 | `node --check app.js` | OK |
 
 Pre-existing failure that motivated this pass (node e2e): `#qMarket` did not exist,
@@ -74,10 +74,13 @@ Task commands are pure logic (`parseTaskCommand`, `handleTaskCommand`) and are u
 
 | File | Change |
 |---|---|
-| `index.html` | `#recBtn`, `#actRec`, `#qMarket`, tasks card (`#taskList`) |
-| `app.js` | tasks store + parsing/handlers, recorder helpers, event wiring, search/file input resolution, `renderTasks()` in `renderAll()` |
-| `test/run-tests.js` | +9 task/file-kind tests (24 total) |
-| `test/e2e.js` | new checks: rec buttons, task card, task add via chat, search action, file action routing, qMarket, conn self-test message, record-flow voice tests (mocked SpeechRecognition injects transcripts for #recBtn task add and #actRec search/file routes) |
+| `index.html` | `#recBtn`, `#actRec`, `#qMarket`, tasks card (`#taskList`); always-dark `:root` palette + `color-scheme: dark` meta; mic auto-detect card (`#micSelect`/`#micStatus`/`#micRefresh`) |
+| `manifest.json` | `background_color`/`theme_color` → dark `#0B0F14` |
+| `app.js` | tasks store + parsing/handlers, recorder helpers, event wiring, search/file input resolution, `renderTasks()` in `renderAll()`; mic auto-detection (`state.mic`, `detectMics()`, `watchMicChanges()`, `micDeviceOptions`, `pickDefaultMic`) |
+| `test/run-tests.js` | +task/file-kind tests and +4 mic-helper tests (28 total) |
+| `test/e2e.js` | rec buttons, task add/complete via chat + voice, search/file routing, qMarket, record-flow voice tests (mocked SpeechRecognition), always-dark theme asserts, mic auto-detect asserts (39 total) |
+| `test/e2e.py` | conversation + real audio + neural TTS; always-dark theme asserts, mic auto-detect asserts (31 total) |
+| `package.json` | version bump → `2.1.0` |
 | `docs/VOICE_EVALUATION_PLAN.md` | this document |
 | `README.md` | feature + test-count updates |
 
@@ -90,3 +93,23 @@ Task commands are pure logic (`parseTaskCommand`, `handleTaskCommand`) and are u
 - `actFile()` kind defaults to CSV when the spoken/typed input does not mention Excel / تقرير / JSON.
 - The no-key connection self-test message is replaced by the ✓ voice result only after the `key_none` clip chain finishes (clip playback timing, not logic).
 - Pushing / remote sync was not authorized for this repo in this session.
+
+## 6. Dark theme + mic auto-detection (2026-12-22)
+
+Requested changes: the GUI must **always be dark**, the app must **auto-detect the
+default microphone** on any device (laptop or mobile) in any internet browser, and the
+list must refresh on plug/unplug.
+
+| Change | Where | Verified by |
+|---|---|---|
+| Always-dark theme (hardcoded, never follows OS light mode) | `index.html` `:root` palette → deep near-black base `#0B0F14` + high-contrast bright accents; `<meta name="color-scheme" content="dark">`; `manifest.json` `background_color`/`theme_color` → `#0B0F14` | node e2e + python e2e assert `color-scheme === "dark"` and `getComputedStyle(body).backgroundColor === rgb(11,15,20)` |
+| Auto mic detection | `app.js` `detectMics()` (enumerateDevices + brief stopped `getUserMedia` to unlock labels), `watchMicChanges()` (`devicechange`), Settings card `#micSelect` / `#micStatus` / `#micRefresh`, `state.mic` persisted | node + python e2e assert the card, the default option, and a status message; unit tests cover `micDeviceOptions` / `pickDefaultMic` |
+
+Notes / risks:
+- `detectMics()` surfaces the device list and persists the user's choice, but the Web
+  Speech `SpeechRecognition` API does not accept a `deviceId`, so STT still uses the
+  system default mic. The UI therefore documents it as "auto-detect + choose"; the
+  selection is stored for future mic-specific STT.
+- A real microphone / real device is not present in the headless CI; detection is
+  exercised against the (empty) device list, which yields the "no mic attached" state.
+

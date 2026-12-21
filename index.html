@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
-<meta name="theme-color" content="#F4F1EA" />
+<meta name="theme-color" content="#0B0F14" />
+<meta name="color-scheme" content="dark" />
 <meta name="description" content="Moaz Voice — وكيلك الصوتي لحملة Nile Real Estate. كل حاجة على قد إيدك: اسمع، اطلب، افهم، واترك عينيك ترتاح." />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/png" href="icon-192.png" />
@@ -19,7 +20,8 @@
    MOAZ VOICE — v2 visual language (full redesign)
    ---------------------------------------------------------------------
    Design principles for Moaz (severe eye fatigue, numbers hard to read):
-   1. LIGHT "PAPER" base — low glare, easy on the eyes (not black-on-black)
+   1. DARK theme, ALWAYS — deep near-black-blue base (never pure #000), high-contrast
+       bright accents, colored big numbers. Hardcoded dark; never follows OS light mode.
    2. Cairo/Tajawal Arabic-first typography, 20px base, XL toggle → 24px
    3. Numbers ALWAYS colored + big: green=in-band, amber=warn, red=breach
    4. Every primary action is a 56px+ tap target
@@ -29,23 +31,24 @@
    7. A permanent Settings tab = the old hidden "vault" done properly
    ===================================================================== */
 :root {
-  --bg: #F4F1EA;          /* warm paper */
-  --bg-2: #EDE9E0;
-  --card: #FFFFFF;
-  --line: #D8D2C4;
-  --ink: #1E2229;
-  --ink-2: #5A6170;
-  --teal: #0E7C6B;       /* primary accent — Nile/teal */
-  --teal-soft: #DFF3EF;
-  --gold: #C9932A;       /* highlight */
-  --gold-soft: #F8EBCB;
-  --green: #1E8A4C; --green-soft: #DFF3E4;
-  --amber: #B35309; --amber-soft: #FBE9D2;
-  --red: #B3261E;   --red-soft: #FBDAD6;
-  --blue: #1D4ED8;  --blue-soft: #DCE7FB;
+  /* DARK theme (always). Deep near-black base, not pure #000 — easier on fatigued eyes. */
+  --bg: #0B0F14;
+  --bg-2: #141B23;
+  --card: #10161E;
+  --line: #26303B;
+  --ink: #E6EDF3;       /* primary text (light) */
+  --ink-2: #9AA7B4;    /* muted text */
+  --teal: #2EC4B6;      /* primary accent — Nile/teal, bright for dark */
+  --teal-soft: #0E3A35;
+  --gold: #F0B429;      /* highlight */
+  --gold-soft: #3A3116;
+  --green: #3FB96B; --green-soft: #12351F;
+  --amber: #F5A623; --amber-soft: #3A2C14;
+  --red: #F0544F;   --red-soft: #3A1A18;
+  --blue: #4C9AF5;  --blue-soft: #16263F;
   --radius: 18px;
   --font: 20px;
-  --shadow: 0 2px 14px rgba(30,34,41,.06);
+  --shadow: 0 2px 14px rgba(0,0,0,.45);
 }
 html.xl { --font: 24px; }
 * { box-sizing: border-box; }
@@ -109,7 +112,7 @@ header {
 /* ---------- orb ---------- */
 .orb {
   width: 200px; height: 200px; border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fff, var(--teal-soft));
+  background: radial-gradient(circle at 30% 30%, #CFF6EC, var(--teal-soft));
   border: 4px solid var(--teal); margin: 20px auto; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   box-shadow: 0 10px 40px rgba(14,124,107,.25);
@@ -176,7 +179,7 @@ label.lbl { font-size: .72em; font-weight: 800; color: var(--ink-2); display: bl
 nav.bottom {
   position: fixed; bottom: 0; inset-inline: 0; z-index: 40; background: var(--card);
   border-top: 2px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px;
-  box-shadow: 0 -4px 20px rgba(30,34,41,.08);
+  box-shadow: 0 -4px 20px rgba(0,0,0,.5);
 }
 nav.bottom button {
   min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -189,7 +192,7 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
 /* toast */
 #toast {
   position: fixed; top: 78px; inset-inline: 0; margin-inline: auto; width: min(480px, 90vw);
-  z-index: 60; background: var(--ink); color: #fff; font-weight: 700; padding: 12px 18px;
+  z-index: 60; background: var(--card); color: var(--ink); border: 2px solid var(--teal); font-weight: 700; padding: 12px 18px;
   border-radius: 16px; font-size: .8em; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.25);
 }
 
@@ -435,6 +438,23 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
         </div>
         <button id="testVoice" class="btn-gold" style="width:100%">🔊 جرّب الصوت دلوقتي (هيتكلم معاك)</button>
         <div id="voiceNote" class="muted small">الأفضل: مفتاح Gemini مجاني من AI Studio بيشغّل صوت استوديو طبيعي بالعامية المصرية (مجاني بدون بطاقة). لو مفيش مفتاح، التطبيق يشتغل بالملفات المحمّلة.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🎙️ الميكروفون — كشف تلقائي</h2>
+      <p class="muted">التطبيق بيدور على الميكروفون تلقائيًا — على اللابتوب والموبايل — في أي متصفح إنترنت. الميك الافتراضي بيتشغل فورًا، والقائمة بيتحدّث فور أي توصيل أو فصل. الاختيار بيتحفظ على جهازك.</p>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <div>
+          <span class="lbl">الميكروفون (Auto-detect)</span>
+          <div style="display:flex;gap:8px">
+            <select id="micSelect" class="inp" style="flex:1">
+              <option value="default">الافتراضي للنظام (Auto)</option>
+            </select>
+            <button id="micRefresh" type="button" class="btn-sm">🔄 اكتشف تاني</button>
+          </div>
+        </div>
+        <div id="micStatus" class="conn-box muted">⏳ بيدور على الميكروفونات...</div>
       </div>
     </div>
 

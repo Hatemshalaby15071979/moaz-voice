@@ -61,6 +61,20 @@ with sync_playwright() as p:
     check("conversational prompt (not IVR grid)", "شاغلك" in page.locator("#agentPrompt").inner_text())
     check("no IVR button grid", page.locator("#qBrief").count() == 0)
 
+    # Always-dark theme (hardcoded — does not follow OS light mode)
+    scheme = page.locator('meta[name="color-scheme"]').get_attribute("content")
+    check("app declares color-scheme: dark", scheme == "dark", scheme)
+    body_bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
+    check("app background is dark (near-black)", body_bg == "rgb(11, 15, 20)", body_bg)
+
+    # Mic auto-detection settings (default mic auto-found on load, list self-updates)
+    page.wait_for_timeout(300)
+    page.click('nav.bottom button[data-tab="settings"]')
+    check("mic auto-detect card present", page.locator("#micSelect").count() == 1 and page.locator("#micStatus").is_visible())
+    check("mic list has the default option", page.locator("#micSelect option").count() >= 1)
+    check("mic status message rendered", len(page.locator("#micStatus").inner_text()) > 10, page.locator("#micStatus").inner_text()[:80])
+    page.click('nav.bottom button[data-tab="agent"]')
+
     voice = page.evaluate("async () => { const m = await (await fetch('voice/manifest.json')).json(); return { p: m.provider || m.voice, lines: Object.keys(m.lines).length, clips: Object.keys(m.clips).length, nums: Object.keys(m.numbers).length }; }")
     check("offline Arabic fallback manifest present", bool(voice["p"]), voice["p"][:80])
     check("voice library bundled", voice["lines"] > 40 and voice["clips"] > 45 and voice["nums"] > 40, voice)
