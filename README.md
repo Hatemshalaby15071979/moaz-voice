@@ -47,7 +47,7 @@ Voice (mic) works on `localhost` and on any `https` host.
 
 | Tab | What it does |
 |-----|--------------|
-| 🎙️ **الوكيل (Agent)** | **Studio-grade Egyptian Arabic** via Gemini 3.8 Flash TTS (free tier, no card) when a free key is set; bundled Arabic clips as offline fallback. Conversational — talk naturally, no IVR menu. Big voice orb: tap → speak (ar-EG STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan". Chat fallback for typing. |
+| 🎙️ **الوكيل (Agent)** | **Studio-grade Egyptian Arabic** via Gemini 3.8 Flash TTS (free tier, no card) when a free key is set; bundled Arabic clips as offline fallback. Conversational — talk naturally, no IVR menu. Big voice orb: tap → speak (ar-EG STT) → the agent answers **out loud**. Quick intents: "where I stand", "next step", "daily brief", "listen to full plan", "سوق 2027". Chat fallback for typing. Two record buttons: **#recBtn** (next to the chat input — record a prompt and the transcript is sent to the agent) and **#actRec** (next to the agent action input — record a search query or file spec). Tasks card (personal + learning): "أضف مهمة اشتراك من السنة", "تعلم عن X", "أكّل المهمة", "اعرض المهام". |
 | 📈 **النبض (Pulse)** | Big colored KPIs (budget / spent / qualified / reply-time), Meta-CSV import, and the **self-evaluating loop**: observe → self-critique → propose → Moaz approves or rejects (his decision, logged). |
 | 📞 **العملاء (Leads)** | 5-point triage (A hot / B nurture / C noise), one-tap WhatsApp deep-link per lead, "add lead + coach me". |
 | ⚙️ **الإعدادات (Settings)** | **Voice provider choice**: Gemini 3.8 Flash TTS (best quality, free) or bundled offline clips: 3 numbered steps with the live link to `aistudio.google.com/app/apikey`, a paste field, and a **"اختبر الاتصال"** button that actually calls Gemini and shows ✓/✗ with the real HTTP status — no silent failures. Plus: Arabic voice engine (browser vs Google TTS), rate/pitch, agent actions (search / file / WhatsApp / report), AES-256 PIN vault, backup/reset. |
@@ -101,6 +101,7 @@ index.html   app shell: paper-light a11y UI, RTL, Moaz avatar, 5-tab bottom nav
 app.js       state, KB, dual TTS, STT ar-EG, offline brain, Gemini layer,
              AES-256 vault, CSV import, file export, WhatsApp links
 sw.js        PWA service worker (offline shell cache)
+docs/VOICE_EVALUATION_PLAN.md  evaluation + plan (ADHD-shaped: TL;DR, evidence, remaining risks)
 manifest.json PWA manifest (installable on Android/iOS)
 icon-*.png   PWA icons
 test/run-tests.js   Node test suite (pure logic: evaluator, CSV, briefs)
@@ -111,7 +112,8 @@ package.json / netlify.toml / .github/workflows/ci.yml   devops
 ## DevOps
 
 ```bash
-node test/run-tests.js                  # 15 logic checks
+node test/run-tests.js                  # 24 logic checks (evaluator, CSV, briefs, task commands, file-kind detection)
+NODE_PATH=/tmp/opencode/e2e/node_modules node test/e2e.js http://localhost:8000  # 34 browser checks (tabs, record buttons, tasks (incl. voice complete), search/file actions, qMarket, record-flow voice tests, neural TTS)
 python3 test/e2e.py http://localhost:8000  # 26 browser checks — conversation, real audio, neural TTS endpoint, offline fallback
 npx eslint app.js sw.js                 # lint (browser env, no config file needed)
 python3 -m http.server 8000             # run locally

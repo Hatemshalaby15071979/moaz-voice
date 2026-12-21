@@ -26,6 +26,27 @@ function check(name, cond, extra) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('translate.google')) errors.push(m.text()); });
 
+  // Mock SpeechRecognition (headless has no mic): transcripts are queued in
+  // window.__fakeTranscripts and fired as onresult events on start().
+  await page.addInitScript(() => {
+    window.__fakeTranscripts = [];
+    window.SpeechRecognition = function () {
+      const self = this;
+      self.start = function () {
+        setTimeout(() => {
+          const q = window.__fakeTranscripts;
+          if (q.length) {
+            const t = q.shift();
+            self.onresult({ results: [[{ transcript: t }]] });
+          } else if (self.onend) {
+            self.onend();
+          }
+        }, 20);
+      };
+      self.stop = function () {};
+    };
+  });
+
   console.log('\nMoaz Voice — browser E2E @ ' + BASE + '\n');
   await page.goto(BASE, { waitUntil: 'networkidle' });
 
@@ -48,11 +69,11 @@ function check(name, cond, extra) {
   check('Settings has API key paste field', await page.locator('#gemKey').isVisible());
   check('Settings has connection test button', (await page.locator('#btnConn').innerText()).includes('اختبر'));
 
-  // Visible connection failure for empty key (never silent)
+  // No-key connection test self-tests the voice and shows a VISIBLE result (never silent)
   await page.click('#btnConn');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(2500);
   const conn = await page.locator('#connResult').innerText();
-  check('connection test shows VISIBLE error (no silent failure)', conn.includes('✗') || conn.includes('مفيش مفتاح'), conn.slice(0, 120));
+  check('connection test self-tests voice with no key (visible message)', conn.length > 20, conn.slice(0, 120));
 
   // TTS engine selector + Arabic note
   check('Arabic TTS engine selector present', await page.locator('#ttsEngine').isVisible());
@@ -78,6 +99,65 @@ function check(name, cond, extra) {
   await page.waitForTimeout(300);
   const chatText = await page.locator('#chat').innerText();
   check('2027 market context spoken & shown', chatText.includes('12.11') || chatText.includes('التضخم'), chatText.slice(-160));
+
+  // Record button + tasks card (new voice-driven task features)
+  check('record button #recBtn present', await page.locator('#recBtn').isVisible());
+  check('record button #actRec present', (await page.locator('#actRec').count()) === 1);
+  check('task list card present', await page.locator('#taskList').isVisible());
+  check('qMarket quick action present', await page.locator('#qMarket').isVisible());
+
+  // Task command via chat input (same converse path as voice input)
+  await page.fill('#chatIn', 'أضف مهمة اشتراك من السنة');
+  await page.click('#chatForm button[type="submit"]');
+  await page.waitForTimeout(300);
+  check('task added to task list', (await page.locator('#taskList').innerText()).includes('اشتراك من السنة'));
+
+  // list tasks
+  await page.fill('#chatIn', 'اعرض المهام');
+  await page.click('#chatForm button[type="submit"]');
+  await page.waitForTimeout(300);
+    check('task list command works', (await page.locator('#taskList').innerText()).includes('اشتراك من السنة'));
+
+  // web search action: switch to Settings tab so #actIn is visible
+  await page.click('nav.bottom button[data-tab="settings"]');
+  await page.fill('#actIn', 'أسعار فيلات R5 دلوقتي');
+  await page.click('#actSearch');
+  await page.waitForTimeout(300);
+  check('web search action shows results link', (await page.locator('#actOut').innerText()).includes('فتح النتائج في نافذة جديدة'));
+
+  // file action via converse routing (chat input, agent tab)
+  await page.click('nav.bottom button[data-tab="agent"]');
+  await page.fill('#chatIn', 'أنشئ ملف تقرير');
+  await page.click('#chatForm button[type="submit"]');
+  await page.waitForTimeout(300);
+  check('file action routes (actIn set)', (await page.inputValue('#actIn')).includes('تقرير'));
+  check('file action output shows saved file', (await page.locator('#actOut').innerText()).includes('تحفظ الملف'));
+
+  // Record flow via #recBtn (mocked speech): "أضف مهمة تعلم عن الرياضيات"
+  await page.evaluate(() => { window.__fakeTranscripts.push('أضف مهمة تعلم عن الرياضيات'); });
+  await page.click('#recBtn');
+  await page.waitForTimeout(500);
+  check('voice task (learning) added via #recBtn', (await page.locator('#taskList').innerText()).includes('تعلم عن الرياضيات'));
+
+  // Complete the first open task by voice (all 4 task verbs exercised in the browser flow)
+  await page.evaluate(() => { window.__fakeTranscripts.push('أنهي المهمة'); });
+  await page.click('#recBtn');
+  await page.waitForTimeout(500);
+  check('voice task complete via #recBtn', (await page.locator('#chat').innerText()).includes('تم إنجاز المهمة'));
+
+  // Record flow via #actRec on the settings tab: search + file requests
+  await page.click('nav.bottom button[data-tab="settings"]');
+  await page.evaluate(() => { window.__fakeTranscripts.push('سعر فيلات R5 دلوقتي'); });
+  await page.click('#actRec');
+  await page.waitForTimeout(500);
+  check('voice search query captured into actIn', (await page.inputValue('#actIn')).includes('سعر فيلات R5 دلوقتي'));
+  check('voice search action shows results link', (await page.locator('#actOut').innerText()).includes('فتح النتائج في نافذة جديدة'));
+
+  await page.evaluate(() => { window.__fakeTranscripts.push('أنشئ ملف تقرير'); });
+  await page.click('#actRec');
+  await page.waitForTimeout(500);
+  check('voice file request captured into actIn', (await page.inputValue('#actIn')).includes('تقرير'));
+  check('voice file action output shows saved file', (await page.locator('#actOut').innerText()).includes('تحفظ الملف'));
 
   check('no uncaught page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 

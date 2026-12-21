@@ -77,6 +77,7 @@ function defaultState() {
     activeModel: '',       // last model that actually answered
     campaign: { dailyBudget: 1500, spentToday: 0, replyMin: 0, status: 'ACTIVE', loopCycle: 0 },
     plan: JSON.parse(JSON.stringify(PLAN_PHASES)),
+    tasks: [],
     leads: [
       { id: 'l1', name: 'هشام الدين', phone: '01015470360', compound: 'R5 Villas', tier: 'A', note: 'طلب معاينة الجمعة', time: '10:15' },
       { id: 'l2', name: 'ناديا سمير', phone: '01001001938', compound: 'Compound One', tier: 'B', note: 'سألت عن خطة دفع 2 غرفة', time: '11:40' },
@@ -345,6 +346,106 @@ function resetMicUI(){
   document.getElementById('dimLbl').textContent = 'اضغط وتكلم';
 }
 
+/* ---------- voice recording (record buttons) ---------- */
+let recBtnListening = false;
+let actRecActive = false;
+function startRecording(cb){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('الميكروفون غير مدعوم في المتصفح ده — اكتب أو استعمل الزر...'); return false; }
+  const rec = new SR();
+  rec.lang = state.voiceLang === 'ar-EG' ? 'ar-EG' : 'en-US';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.onresult = (e) => {
+    const t = ((e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '').trim();
+    if (cb) cb(t);
+    try { rec.stop(); } catch (_e) { /* ignore */ }
+  };
+  rec.onerror = () => { toast('خطأ في الميكروفون أو إذن محظور.'); };
+  rec.onend = () => {};
+  try { rec.start(); return true; } catch (err) { toast('تعذر بدء التسجيل: ' + err.message); return false; }
+}
+function routeActionInput(t){
+  const low = String(t || '').toLowerCase();
+  if (low.includes('ملف')) { actFile(); return; }
+  if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور') || low.includes('سعر')) { actSearch(); return; }
+  converse(t);
+}
+
+/* ---------- tasks (personal + learning, voice-driven) ---------- */
+function parseTaskCommand(text){
+  const t = String(text||'').trim();
+  if (!t) return null;
+  // add: "أضف مهمة اشتراك من السنة" | "أنشئ مهمة تعلم عن الذكاء" | "سجل مهمة ..."
+  if (/^(أضف|أنشئ|سجل)\s+مهمة/.test(t)) {
+    const rest = t.replace(/^(أضف|أنشئ|سجل)\s+مهمة\s*/i, '').trim();
+    if (!rest) return null;
+    const kind = /(تعلم|تعليم|درس)/i.test(rest) ? 'learning' : 'personal';
+    return { type: 'add', task: { text: rest, kind } };
+  }
+  // learning task: "تعلم عن X" | "تعليم عن X" | "درس X"
+  if (/^(تعلم|تعليم|درس)(\s+عن)?\s+/.test(t)) {
+    const rest = t.replace(/^(تعلم|تعليم|درس)\s*(عن)?\s*/i, '').trim();
+    if (rest) return { type: 'add', task: { text: rest, kind: 'learning' } };
+  }
+  // complete: "أكّل المهمة" | "أكّل أول" | "أكّل <name>" | "أنهي المهمة" | "وافق"
+  if (/(أكّل|أنهي|وافق|اعمل)/.test(t) && /(مهمة|أول|واحدة|هذه|الأول)/.test(t)) {
+    return { type: 'complete' };
+  }
+  // list: "اعرض المهام" | "قائمة المهام" | "كم المهام" | "ماذا عليك اليوم"
+  if (/^(اعرض|قائمة|شوف|كم|ماذا عليك اليوم)/.test(t)) return { type: 'list' };
+  return null;
+}
+function handleTaskCommand(raw){
+  const cmd = parseTaskCommand(raw);
+  if (!cmd) return false;
+  if (cmd.type === 'add') {
+    const task = { id: 't' + Date.now() + '_' + Math.floor(Math.random()*10000), text: cmd.task.text, kind: cmd.task.kind, done: false };
+    if (!Array.isArray(state.tasks)) state.tasks = [];
+    state.tasks.push(task); save(); renderTasks();
+    const msg = `تم إنشاء المهمة (${cmd.task.kind === 'learning' ? 'تعليمية' : 'شخصية'}): ${task.text}`;
+    pushChat('agent', msg);
+    speak(msg, true);
+    return true;
+  }
+  if (cmd.type === 'complete') {
+    const open = (state.tasks || []).filter(t => !t.done);
+    if (!open.length) {
+      const msg = 'مفيش مهمة مفتوحة يا Moaz.';
+      pushChat('agent', msg); speak(msg, true); return true;
+    }
+    open[0].done = true; save(); renderTasks();
+    const msg = `تم إنجاز المهمة: ${open[0].text}`;
+    pushChat('agent', msg); speak(msg, true);
+    return true;
+  }
+  // list
+  const tasks = state.tasks || [];
+  const open = tasks.filter(t => !t.done);
+  const done = tasks.filter(t => t.done);
+  const parts = [];
+  if (open.length) parts.push('المفتوحة: ' + open.map(t => t.text).join('، '));
+  if (done.length) parts.push('المكتملة: ' + done.map(t => t.text).join('، '));
+  if (!parts.length) parts.push('لسه مفيش مهام — أضف واحدة.');
+  const msg = `عندك ${open.length} مهمة مفتوحة و${done.length} مكتملة. ${parts.join(' · ')}`;
+  pushChat('agent', msg); speak(msg, true); renderTasks();
+  return true;
+}
+function renderTasks(){
+  const el = document.getElementById('taskList');
+  if (!el) return;
+  el.innerHTML = '';
+  const tasks = state.tasks || [];
+  if (!tasks.length) { el.innerHTML = '<span class="muted">لسه مفيش مهام — أضف واحدة بالتسجيل أو بالكلام.</span>'; return; }
+  tasks.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.cssText = 'padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg-2)';
+    div.innerHTML = `<span class="chip ${t.done ? 'C' : 'A'}">${t.done ? '✅' : '⏳'}</span> <span>${escapeHtml(t.text)}</span> <span class="muted" style="font-size:.75em">(${t.kind})</span>`;
+    el.appendChild(div);
+  });
+}
+
 /* ---------- offline campaign brain ---------- */
 function evaluate(){
   const c = state.campaign;
@@ -568,6 +669,9 @@ function converse(text){
   const low = raw.toLowerCase();
   const nums = (raw.match(/\d+/g) || []).map(Number);
 
+  // tasks (personal + learning) are command-driven, voice or typed
+  if (handleTaskCommand(raw)) return;
+
   // numbers about spend / reply time -> a real multi-turn check-in
   if (nums.length && (low.includes('صرف') || low.includes('مصرف') || low.includes(' spending') || low.includes('فلوس'))) {
     state.campaign.spentToday = nums[0]; save(); renderPulse();
@@ -606,6 +710,7 @@ function converse(text){
     agentSays(hot.length ? `عندك ${hot.length} عميل ساخن يا Moaz.` : 'لسه مفيش عملاء ساخنين يا Moaz.', null, [], 'تحب أسجّل عميل جديد؟'); sayLeads(); return;
   }
   if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور')) { document.getElementById('actIn').value = raw; actSearch(); return; }
+  if (low.includes('ملف')) { document.getElementById('actIn').value = raw; actFile(); return; }
   if (low.includes('تقرير') || low.includes('ملخص الحملة')) { actReport(); return; }
   if (low.includes('صوت') || low.includes('اسمع') || low.includes('مساعد')) { agentSays('أنا هنا يا موز. قولي إيه اللي شاغلك؟', 'ask_open', [], 'قولي إيه اللي شاغلك في الحملة؟'); return; }
 
@@ -716,10 +821,26 @@ function parseMetaCsv(text){
 }
 
 /* ---------- agent actions ---------- */
+function fileKindFromInput(text){
+  if (!text) return null;
+  if (/csv|excel|leads|عملاء/i.test(text)) return '1';
+  if (/تقرير|نصي|report/i.test(text)) return '2';
+  if (/json/i.test(text)) return '3';
+  return null;
+}
 function actSearch(){
-  const out = document.getElementById('actOut');
-  const q = document.getElementById('actIn').value.trim() || prompt('اكتب موضوع البحث يا Moaz (مثال: أسعار فيلات R5 دلوقتي):');
+  const el = document.getElementById('actIn');
+  let q = el.value.trim();
+  if (!q) {
+    // no typed query: record the search topic by voice (record button support)
+    if (startRecording(t => { q = t; runSearch(q); })) return;
+    q = prompt('اكتب موضوع البحث يا Moaz (مثال: أسعار فيلات R5 دلوقتي):');
+  }
   if (!q) return;
+  runSearch(q);
+}
+function runSearch(q){
+  const out = document.getElementById('actOut');
   const url = 'https://www.google.com/search?q=' + encodeURIComponent(q);
   out.innerHTML = `🔍 بحث على الويب: <b>${escapeHtml(q)}</b><br><a href="${url}" target="_blank" rel="noopener">فتح النتائج في نافذة جديدة</a> — هقرألك الملخص لو Gemini متصل.`;
   say('search_open', [q]);
@@ -731,8 +852,12 @@ function actSearch(){
 
 function actFile(){
   const out = document.getElementById('actOut');
-  const kind = prompt('اختار نوع الملف يا Moaz: 1) Excel (CSV) لعملائك  2) تقرير نصي  3) JSON نسخة:');
-  if (!kind) return;
+  let kind = fileKindFromInput(document.getElementById('actIn').value.trim());
+  if (!kind) {
+    // no typed kind: record the file request by voice (record button support)
+    if (startRecording(t => { document.getElementById('actIn').value = t; actFile(); })) return;
+    kind = '1';
+  }
   let blob, name;
   if (kind === '1') {
     const rows = [['اسم', 'هاتف', 'مجمع', 'مستوى', 'ملاحظة'], ...state.leads.map(l => [l.name, l.phone || '', l.compound, l.tier, l.note || ''])];
@@ -818,7 +943,7 @@ function applyA11y(){
     : 'شغال بالملفات العربية المحمّلة — الاحتياطي بدون إنترنت أو مفتاح.';
 }
 
-function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); }
+function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); renderTasks(); }
 
 /* ---------- defensive event binding (a missing DOM id must never kill boot) ---------- */
 function on(id, event, handler){
@@ -845,6 +970,33 @@ document.querySelectorAll('nav.bottom button').forEach(b => {
 on('orb', 'click', startMic);
 on('dimOrb', 'click', startMic);
 on('replay', 'click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
+on('qMarket', 'click', () => converse('سوق 2027'));
+
+/* record button: capture speech and send it to the agent (chat input not required) */
+on('recBtn', 'click', () => {
+  if (recBtnListening) { recBtnListening = false; document.getElementById('recBtn').textContent = '🎙️ تسجيل'; resetMicUI(); return; }
+  recBtnListening = true;
+  document.getElementById('recBtn').textContent = '⏹ إيقاف';
+  startRecording(t => {
+    recBtnListening = false;
+    document.getElementById('recBtn').textContent = '🎙️ تسجيل';
+    converse(t);
+  });
+});
+
+/* record button next to the agent action input: record a search query / file spec */
+on('actRec', 'click', () => {
+  if (actRecActive) { actRecActive = false; document.getElementById('actRec').textContent = '🎙️'; return; }
+  actRecActive = true;
+  document.getElementById('actRec').textContent = '⏹';
+  startRecording(t => {
+    actRecActive = false;
+    document.getElementById('actRec').textContent = '🎙️';
+    const el = document.getElementById('actIn');
+    el.value = t;
+    routeActionInput(t);
+  });
+});
 
 on('chatForm', 'submit', e => {
   e.preventDefault();

@@ -262,6 +262,9 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       </div>
       <p class="muted" style="margin-top:8px">دا كلام عادي — قولي اللي في بالك بالعامية، وهسمعك وأرد عليك بصوت طبيعي.<br>
         لو حابب تبدأ بسرعة، قول: <b>"ملخص النهاردة"</b> أو <b>"إيه الخطوة الجاية؟"</b></p>
+      <div style="margin-top:10px">
+        <button id="qMarket" class="btn-sm">📈 سوق 2027</button>
+      </div>
     </div>
 
     <div class="card">
@@ -273,7 +276,14 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       <form id="chatForm" class="type-line" style="margin-top:10px">
         <input id="chatIn" type="text" class="inp" placeholder="اكتب أو استعمل الميكروفون..." autocomplete="off" />
         <button type="submit" class="btn-primary">إرسال</button>
+        <button id="recBtn" type="button" class="btn-primary">🎙️ تسجيل</button>
       </form>
+    </div>
+
+    <div class="card">
+      <div class="shead"><h2>المهام الشخصية والتعليمية</h2></div>
+      <div id="taskList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+      <p class="muted" style="margin-top:8px">اتكلم بصوتك: "أضف مهمة اشتراك من السنة" أو "تعلم عن الذكاء الاصطناعي" أو "أكّل المهمة الأولى" أو "اعرض المهام".</p>
     </div>
   </section>
 
@@ -440,7 +450,8 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       <div style="margin-top:10px">
         <span class="lbl">اكتب طلب الوكيل</span>
         <div style="display:flex;gap:8px">
-          <input id="actIn" type="text" class="inp" placeholder="مثال: قارن CPL R5 بحماة مركب وان">
+          <input id="actIn" type="text" class="inp" placeholder="مثال: قارن CPL R5 بحماة مركب وان — أو سجل بحث/file بالتسجيل">
+          <button id="actRec" type="button" class="btn-primary">🎙️</button>
           <button id="actGo" class="btn-primary">نفّذ</button>
         </div>
       </div>

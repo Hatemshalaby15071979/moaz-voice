@@ -39,7 +39,7 @@ global.prompt = () => null;
 global.addEventListener = () => {};
 
 // expose internals for tests
-const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure };\n';
+const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure, parseTaskCommand, handleTaskCommand, renderTasks, fileKindFromInput };\n';
 (0, eval)(patched);
 const nv = globalThis.__nv;
 
@@ -115,6 +115,71 @@ t('marketContext(): addresses Moaz + cites inflation & CD rate', () => {
   assert.match(m, /18\.75/);
 });
 
+
+// ---- task command (personal + learning) tests ----
+t('parseTaskCommand(): add personal task', () => {
+  const c = nv.parseTaskCommand('أضف مهمة اشتراك من السنة');
+  assert.strictEqual(c.type, 'add');
+  assert.strictEqual(c.task.kind, 'personal');
+  assert.match(c.task.text, /اشتراك/);
+});
+
+t('parseTaskCommand(): "تعلم عن X" is a learning task', () => {
+  const c = nv.parseTaskCommand('تعلم عن الذكاة الاصطاناة');
+  assert.strictEqual(c.type, 'add');
+  assert.strictEqual(c.task.kind, 'learning');
+  assert.match(c.task.text, /الذكاة/);
+});
+
+t('parseTaskCommand(): learning task via "أضف مهمة تعلم عن ..."', () => {
+  const c = nv.parseTaskCommand('أضف مهمة تعلم عن الذكاء الاصطناعي');
+  assert.strictEqual(c.type, 'add');
+  assert.strictEqual(c.task.kind, 'learning');
+  assert.match(c.task.text, /الذكاء/);
+});
+
+t('parseTaskCommand(): complete command', () => {
+  assert.deepStrictEqual(nv.parseTaskCommand('أكّل المهمة الأولى'), { type: 'complete' });
+  assert.deepStrictEqual(nv.parseTaskCommand('أنهي المهمة'), { type: 'complete' });
+});
+
+t('parseTaskCommand(): list command', () => {
+  assert.deepStrictEqual(nv.parseTaskCommand('اعرض المهام'), { type: 'list' });
+  assert.deepStrictEqual(nv.parseTaskCommand('كم المهام'), { type: 'list' });
+});
+
+t('handleTaskCommand(): add task stores it', () => {
+  nv.state.tasks = [];
+  const ok = nv.handleTaskCommand('أضف مهمة اشتراك من السنة');
+  assert.ok(ok);
+  assert.strictEqual(nv.state.tasks.length, 1);
+  assert.strictEqual(nv.state.tasks[0].kind, 'personal');
+  assert.match(nv.state.tasks[0].text, /اشتراك/);
+});
+
+t('handleTaskCommand(): complete first open task', () => {
+  nv.state.tasks = [{ id: 't1', text: 'مهمة واحدة', kind: 'personal', done: false }];
+  const ok = nv.handleTaskCommand('أكّل المهمة');
+  assert.ok(ok);
+  assert.strictEqual(nv.state.tasks[0].done, true);
+});
+
+t('handleTaskCommand(): list reports counts', () => {
+  nv.state.tasks = [
+    { id: 't1', text: 'مهمة واحدة', kind: 'personal', done: false },
+    { id: 't2', text: 'مهمة مكتملة', kind: 'personal', done: true },
+  ];
+  const ok = nv.handleTaskCommand('اعرض المهام');
+  assert.ok(ok);
+  assert.match(ok && nv.state.chat[nv.state.chat.length-1] ? nv.state.chat[nv.state.chat.length-1].text : '', /1 مهمة مفتوحة و1 مكتملة/);
+});
+
+t('fileKindFromInput(): detects csv / report / json from text', () => {
+  assert.strictEqual(nv.fileKindFromInput('أنشئ ملف CSV'), '1');
+  assert.strictEqual(nv.fileKindFromInput('عمل ملف تقرير'), '2');
+  assert.strictEqual(nv.fileKindFromInput('أنشئ نسخة JSON'), '3');
+  assert.strictEqual(nv.fileKindFromInput('أنشئ ملف'), null);
+});
 
 // ---- Gemini free-tier model fallback tests ----
 t('FREE_MODELS: no deprecated gemini-2.5-flash', () => {
