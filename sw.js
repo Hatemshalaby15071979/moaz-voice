@@ -1,5 +1,5 @@
 /* Moaz Voice service worker — offline cache of the app + Arabic voice clips */
-const CACHE = 'moazvoice-v3';
+const CACHE = 'moazvoice-v4';
 const SHELL = ['./', './index.html', './app.js', './manifest.json', './voice/manifest.json'];
 
 self.addEventListener('install', (e) => {

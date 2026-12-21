@@ -442,19 +442,24 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
     </div>
 
     <div class="card">
-      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🎙️ الميكروفون — كشف تلقائي</h2>
-      <p class="muted">التطبيق بيدور على الميكروفون تلقائيًا — على اللابتوب والموبايل — في أي متصفح إنترنت. الميك الافتراضي بيتشغل فورًا، والقائمة بيتحدّث فور أي توصيل أو فصل. الاختيار بيتحفظ على جهازك.</p>
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🎙️ الميكروفون — كشف تلقائي + فتح فعلي</h2>
+      <p class="muted">التطبيق بيدور على الميكروفون تلقائيًا — لابتوب أو موبايل — في أي متصفح إنترنت، والقائمة بتتحدّث فور أي توصيل/فصل. اختار ميك وبعدين اضغط «افتح الميك ده» — التطبيق هيفتحه فعليًا (getUserMedia) ويظبطلك مستوى الصوت لحظيًا. <b>التطبيق مش بيطلب إذن الميكروفون لما يفتح</b> — الإذن بيتطلب أول مرة تضغط «افتح الميك ده» أو «🔄» بس.</p>
       <div style="display:grid;gap:8px;margin-top:10px">
         <div>
-          <span class="lbl">الميكروفون (Auto-detect)</span>
-          <div style="display:flex;gap:8px">
-            <select id="micSelect" class="inp" style="flex:1">
+          <span class="lbl" id="micSelectLbl">الميكروفون (Auto-detect)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="micSelect" class="inp" style="flex:1;min-width:180px" aria-labelledby="micSelectLbl" aria-describedby="micNote">
               <option value="default">الافتراضي للنظام (Auto)</option>
             </select>
-            <button id="micRefresh" type="button" class="btn-sm">🔄 اكتشف تاني</button>
+            <button id="micRefresh" type="button" class="btn-sm" title="إعادة كشف الميكروفونات — أول مرة هيسأل عن إذن الميك" aria-label="إعادة كشف الميكروفونات — أول مرة هيسأل عن إذن الميك">🔄</button>
+            <button id="micUse" type="button" class="btn-sm" aria-pressed="false" aria-label="افتح الميكروفون">🔊 افتح الميك ده</button>
           </div>
         </div>
-        <div id="micStatus" class="conn-box muted">⏳ بيدور على الميكروفونات...</div>
+        <div id="micLevel" class="conn-box muted" role="status" aria-live="polite" aria-atomic="true">🔇 مفيش ميك مفتوح دلوقتي — اضغط «افتح الميك ده».</div>
+        <div id="micMeter" class="conn-box muted" role="meter" aria-label="مستوى صوت الميكروفون (مؤشر نسبي)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="display:none"></div>
+        <div id="micStatus" class="conn-box muted" role="status" aria-live="polite" aria-atomic="true">⏳ بيدور على الميكروفونات...</div>
+        <div id="micNote" class="muted small">ℹ️ اختيار الميك بيأثر على فتح الميك ومستوى الصوت بس — التعرف على الكلام (STT) بيستخدم الميك الافتراضي للنظام لإن المتصفح مابيقبلش deviceId في SpeechRecognition.</div>
+        <div id="micMobileNote" class="muted small" hidden></div>
       </div>
     </div>
 

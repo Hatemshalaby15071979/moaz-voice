@@ -64,6 +64,14 @@ specifically needs the Play Store listing.
 
 - **Microphone**: Android Web Speech API works in Chrome. `ar-EG` recognition
   quality varies by device; typing always works as fallback.
+- **Mic permission**: the app never asks for the microphone on load. It only
+  enumerates the available inputs, and the browser is asked for access the first
+  time you press **"افتح الميك ده"** (or 🔄) in the Settings tab — so a first-time
+  visitor is not ambushed by a permission dialog before they even start talking.
+- **iPhone / iPad (same PWA)**: Safari requires a real user tap to open the
+  microphone and requires **HTTPS** (the GitHub Pages URL qualifies; `file://`
+  and plain `http://` do not). The app shows this guidance inline when it detects
+  iOS. Android Chrome on the HTTPS URL has no such restriction.
 - **Best voice**: studio-grade Egyptian Arabic requires the free Gemini key;
   without it the bundled Arabic clips still speak.
 - **Offline**: after the first online load, the PWA caches app + audio; the

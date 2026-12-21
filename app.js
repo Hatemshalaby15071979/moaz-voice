@@ -374,25 +374,26 @@ function routeActionInput(t){
 }
 
 /* ---------- mic auto-detection: find the default mic (laptop + mobile, any browser) ----------
-   Auto-detects on load and re-detects on plug/unplug. Device labels are only exposed after
-   permission, so we unlock them with a brief, stopped audio capture. The pure helpers
-   (micDeviceOptions / pickDefaultMic) are unit-tested in test/run-tests.js. */
+   Auto-detects on load and re-detects on plug/unplug. enumerateDevices() on its own
+   NEVER prompts the user: it lists the inputs but their *labels* stay locked until the
+   browser has been granted mic permission. So the brief stopped getUserMedia that unlocks
+   the labels runs ONLY from an explicit user gesture (opening the mic) — never on page
+   load, which would ambush first-time users with a permission dialog.
+   The pure helpers (micDeviceOptions / pickDefaultMic / micLevelPct / micLabelsLocked /
+   micErrorKind / isIOSPlatform) are unit-tested in test/run-tests.js. */
 let micDevices = [];
+let micStream = null, micLevelTimer = null, micAudioCtx = null, micAnalyser = null;
+let micOpening = false;
+const MIC_BTN_OPEN = '🔊 افتح الميك ده';
+const MIC_BTN_STOP = '⏹ اقف الميك';
 async function detectMics(){
   const sel = document.getElementById('micSelect');
   const status = document.getElementById('micStatus');
   if (!sel) return;
+  renderMicMobileNote();
   let devices = [];
   if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
     try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { devices = []; }
-  }
-  if (devices.some(d => d.kind === 'audioinput' && !d.label) &&
-      navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-      st.getTracks().forEach(tr => tr.stop());
-      devices = await navigator.mediaDevices.enumerateDevices();
-    } catch (e) { /* denied / no device — keep the label-less list */ }
   }
   micDevices = devices;
   const opts = micDeviceOptions(devices);
@@ -412,10 +413,15 @@ async function detectMics(){
   if (!inputs.length) {
     status.textContent = '🔴 مفيش ميكروفون موصّل. اوصّل ميك (لابتوب أو موبايل) — التطبيق هيكتشفه فورًا.';
     status.className = 'conn-box warn-bg';
+    return;
+  }
+  const chosen = sel.value === 'default' ? pickDefaultMic(devices)
+    : (devices.find(d => d.deviceId === sel.value) || pickDefaultMic(devices));
+  const name = (chosen && chosen.label && chosen.label.trim()) ? chosen.label.trim() : 'الافتراضي';
+  if (micLabelsLocked(devices)) {
+    status.textContent = '🔎 اتكشف ' + inputs.length + ' ميك — الأسماء هتظهر بعد ما يسمح المتصفح بالميك. اضغط «' + MIC_BTN_OPEN + '» أو «🔄» مرة واحدة، والمتصفح هيطلب الإذن وقتها.';
+    status.className = 'conn-box warn-bg';
   } else {
-    const chosen = sel.value === 'default' ? pickDefaultMic(devices)
-      : (devices.find(d => d.deviceId === sel.value) || pickDefaultMic(devices));
-    const name = (chosen && chosen.label && chosen.label.trim()) ? chosen.label.trim() : 'الافتراضي';
     status.textContent = '✅ اتكشف ' + inputs.length + ' ميك تلقائيًا. الميك الحالي: ' + name + '. القائمة بيتحدّث فور أي توصيل أو فصل.';
     status.className = 'conn-box ok-bg';
   }
@@ -426,6 +432,102 @@ function watchMicChanges(){
   if (typeof navigator.mediaDevices.addEventListener === 'function') {
     try { navigator.mediaDevices.addEventListener('devicechange', detectMics); } catch (e) { /* ignore */ }
   }
+}
+
+/* ---------- open the chosen mic for real (getUserMedia) + live level meter ---------- */
+function setMicButton(open){
+  const b = document.getElementById('micUse');
+  if (!b) return;
+  b.textContent = open ? MIC_BTN_STOP : MIC_BTN_OPEN;
+  b.setAttribute('aria-pressed', open ? 'true' : 'false');
+  b.setAttribute('aria-label', open ? 'قف الميكروفون' : 'افتح الميكروفون');
+}
+function stopSelectedMic(){
+  if (micLevelTimer) { clearInterval(micLevelTimer); micLevelTimer = null; }
+  if (micStream) { micStream.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} }); micStream = null; }
+  if (micAudioCtx) { try { micAudioCtx.close(); } catch (e) {} micAudioCtx = null; }
+  micAnalyser = null;
+  micOpening = false;
+  const lvl = document.getElementById('micLevel');
+  if (lvl) { lvl.textContent = '🔇 مفيش ميك مفتوح دلوقتي — اضغط «' + MIC_BTN_OPEN + '».'; lvl.className = 'conn-box muted'; }
+  const mtr = document.getElementById('micMeter');
+  if (mtr) { mtr.style.display = 'none'; mtr.textContent = ''; mtr.setAttribute('aria-valuenow', '0'); }
+  setMicButton(false);
+}
+async function useSelectedMic(){
+  const sel = document.getElementById('micSelect');
+  const val = sel ? sel.value : 'default';
+  if (micStream) { stopSelectedMic(); return; } // toggle off
+  if (micOpening) return; // a getUserMedia call is already in flight
+  const lvl = document.getElementById('micLevel');
+  const st = document.getElementById('micStatus');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (st) { st.textContent = '⚠️ المتصفح ده مش بيدعم فتح الميكروفون (getUserMedia).'; st.className = 'conn-box warn-bg'; }
+    return;
+  }
+  micOpening = true;
+  if (lvl) { lvl.textContent = '⏳ بنفتح الميكروفون...'; lvl.className = 'conn-box muted'; }
+  const constraints = val && val !== 'default' ? { audio: { deviceId: { exact: val } } } : { audio: true };
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (e) {
+    micOpening = false;
+    if (lvl) { lvl.textContent = '🔇 مفيش ميك مفتوح دلوقتي — اضغط «' + MIC_BTN_OPEN + '».'; lvl.className = 'conn-box muted'; }
+    if (st) {
+      st.textContent = micErrorKind(e) === 'denied'
+        ? '🚫 الإذن مرفوض. اسمح بالميكروفون من إعدادات الموقع (أيقونة القفل في شريط العنوان) وارجع جرب.'
+        : '⚠️ مفيش وصول للميك ده — ممكن الإذن محظور أو الميك متوصّلش. اسمح بالإذن وارجع جرب.';
+      st.className = 'conn-box warn-bg';
+    }
+    return;
+  }
+  micStream = stream;
+  micOpening = false;
+  const mtr = document.getElementById('micMeter');
+  try {
+    micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // iOS Safari starts the context suspended unless it is resumed inside the gesture.
+    if (micAudioCtx.state === 'suspended' && micAudioCtx.resume) { try { micAudioCtx.resume(); } catch (e) {} }
+    const src = micAudioCtx.createMediaStreamSource(micStream);
+    micAnalyser = micAudioCtx.createAnalyser();
+    micAnalyser.fftSize = 1024;
+    src.connect(micAnalyser);
+    const buf = new Uint8Array(micAnalyser.fftSize);
+    if (mtr) { mtr.style.display = ''; }
+    micLevelTimer = setInterval(() => {
+      if (!micAnalyser) return;
+      micAnalyser.getByteTimeDomainData(buf);
+      const pct = micLevelPct(buf);
+      const bar = '▁▃▅▇█'.slice(0, Math.max(1, Math.round(pct / 20)));
+      if (mtr) {
+        mtr.textContent = '🎚 ' + bar + ' ' + pct + '% — مستوى نسبي (مش dBFS).';
+        mtr.className = 'conn-box ok-bg';
+        mtr.setAttribute('aria-valuenow', String(pct));
+      }
+    }, 150);
+  } catch (e) { /* analyser is optional; the stream is still open */ }
+  const name = val === 'default' ? 'الميك الافتراضي للنظام'
+    : ((sel.options && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].textContent : 'ميك محدد');
+  // Permission has been granted by now, so device labels can finally be read.
+  try { await detectMics(); } catch (e) { /* detection is best-effort */ }
+  if (lvl) { lvl.textContent = '🟢 شغال دلوقتي — اتكلم وشوف المؤشر تحت.'; lvl.className = 'conn-box ok-bg'; }
+  if (st) { st.textContent = '🟢 فتح التطبيق الميك ده فعليًا (' + name + '). اضغط «' + MIC_BTN_STOP + '» عشان تسيله.'; st.className = 'conn-box ok-bg'; }
+  setMicButton(true);
+}
+/* iOS/Safari get their own guidance line in the mic card. */
+function renderMicMobileNote(){
+  const n = document.getElementById('micMobileNote');
+  if (!n) return;
+  const g = micMobileGuidance(navigator.userAgent, navigator.platform);
+  n.textContent = g;
+  n.hidden = !g;
+}
+/* Closing the tab (or navigating away / backgrounding on mobile) must release the mic
+   tracks — otherwise the capture stays live until the page process dies. */
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeunload', stopSelectedMic);
+  window.addEventListener('pagehide', stopSelectedMic);
 }
 
 /* ---------- tasks (personal + learning, voice-driven) ---------- */
@@ -900,6 +1002,44 @@ function pickDefaultMic(devices){
   const inputs = (Array.isArray(devices) ? devices : []).filter(d => d && d.kind === 'audioinput');
   return inputs.find(d => d.deviceId === 'default') || inputs[0] || null;
 }
+/* RMS level (0–100%) from a Web Audio time-domain buffer (0–255). Pure + unit-tested.
+   This is a RELATIVE meter (empirical RMS × 300, clamped) — not a calibrated dBFS reading:
+   it shows "is there sound and how loud relative to this session", nothing more. */
+function micLevelPct(buf){
+  if (!buf || !buf.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; sum += x * x; }
+  const rms = Math.sqrt(sum / buf.length);
+  return Math.max(0, Math.min(100, Math.round(rms * 300)));
+}
+/* True while the browser still hides device labels (i.e. mic permission not granted yet). */
+function micLabelsLocked(devices){
+  const inputs = (Array.isArray(devices) ? devices : []).filter(d => d && d.kind === 'audioinput');
+  return inputs.some(d => !d.label || !String(d.label).trim());
+}
+/* Classify a getUserMedia rejection so the UI can say WHY it failed. */
+function micErrorKind(err){
+  const n = (err && (err.name || err.code)) || '';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') return 'denied';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'no-device';
+  if (n === 'NotReadableError' || n === 'TrackStartError') return 'in-use';
+  if (n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError') return 'unavailable';
+  return 'unknown';
+}
+/* iOS Safari (and iPadOS in desktop mode) needs a user gesture for getUserMedia and
+   rejects the generic {audio:true} shape more aggressively. */
+function isIOSPlatform(ua, platform){
+  const u = String(ua || '');
+  if (/iPad|iPhone|iPod/.test(u)) return true;
+  const p = String(platform || '');
+  if (p === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1) return true; // iPadOS desktop UA
+  return false;
+}
+/* Guidance shown in the UI on iOS, where the mic rules differ. */
+function micMobileGuidance(ua, platform){
+  if (!isIOSPlatform(ua, platform)) return '';
+  return '📱 على iPhone/iPad: افتح الميك من ضغطة على الزر نفسه (المتصفح مش بيسمح بفتح الميك من غير لمسة)، ولازم الموقع يكون على HTTPS. اضغط «' + MIC_BTN_OPEN + '» ولما يسألك المتصفح اسمح.';
+}
 function actSearch(){
   const el = document.getElementById('actIn');
   let q = el.value.trim();
@@ -1095,6 +1235,7 @@ on('rateR', 'input', e => { state.voiceRate = Number(e.target.value); document.g
 on('pitchR', 'input', e => { state.voicePitch = Number(e.target.value); document.getElementById('pitchV').textContent = e.target.value; save(); });
 on('micSelect', 'change', e => { state.mic = state.mic || { deviceId: 'default' }; state.mic.deviceId = e.target.value; state.mic.auto = e.target.value === 'default'; save(); });
 on('micRefresh', 'click', () => { detectMics(); });
+on('micUse', 'click', () => { useSelectedMic(); });
 on('testVoice', 'click', () => {
   const s = state.voiceLang === 'ar-EG'
     ? 'أهلًا يا Moaz. أنا Moaz Voice، هساعدك حملة Nile Real Estate خطوة بخطوة وعينك مرتاحة. لو سمعتني بالعربي، تمام.'
@@ -1200,6 +1341,7 @@ on('csvIn', 'change', e => {
   load();
   loadVoice().finally(() => {
     renderAll();
+    // Detection only enumerates devices — it never asks for the microphone on load.
     detectMics(); watchMicChanges();
     if (!localStorage.getItem(LSK)) { say('greet'); agentPrompt('قولي يا موز، إيه اللي شاغلك في الحملة دلوقتي؟'); }
   });

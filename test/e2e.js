@@ -47,6 +47,42 @@ function check(name, cond, extra) {
     };
   });
 
+  // Deterministic microphone: a 440Hz oscillator at a known amplitude, fed into the
+  // app through a real MediaStream. This lets the test prove the mic was ACTUALLY
+  // opened and that the level meter reads a real signal (>0%) — the previous
+  // assertion only checked that some text existed, so it passed even when
+  // getUserMedia had failed. Device labels stay blank until permission is granted,
+  // exactly like a real browser.
+  await page.addInitScript(() => {
+    const fakeDevices = [
+      { kind: 'audioinput', deviceId: 'default', label: '', groupId: 'g1' },
+      { kind: 'audioinput', deviceId: 'mic-2', label: '', groupId: 'g1' },
+      { kind: 'audiooutput', deviceId: 'spk-1', label: 'Speakers', groupId: 'g1' },
+    ];
+    let unlocked = false;
+    navigator.mediaDevices.enumerateDevices = async () => {
+      // Real browsers expose labels only after mic permission is granted.
+      return fakeDevices.map(d => (d.kind === 'audioinput'
+        ? { kind: d.kind, deviceId: unlocked ? d.deviceId : '', label: unlocked ? 'Fake Mic ' + d.deviceId : '', groupId: d.groupId }
+        : d));
+    };
+    window.__mockGetUserMedia = async () => {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const dest = ac.createMediaStreamDestination();
+      osc.frequency.value = 440;
+      gain.gain.value = 0.5;
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start();
+      unlocked = true; // permission granted -> labels become readable
+      window.__micOpenCount = (window.__micOpenCount || 0) + 1;
+      return dest.stream;
+    };
+    navigator.mediaDevices.getUserMedia = (...a) => window.__mockGetUserMedia(...a);
+  });
+
   console.log('\nMoaz Voice — browser E2E @ ' + BASE + '\n');
   await page.goto(BASE, { waitUntil: 'networkidle' });
 
@@ -167,6 +203,37 @@ function check(name, cond, extra) {
   check('mic auto-detect card present', (await page.locator('#micSelect').count()) === 1 && await page.locator('#micStatus').isVisible());
   check('mic list has the default option', (await page.locator('#micSelect option').count()) >= 1);
   check('mic status message rendered', (await page.locator('#micStatus').innerText()).length > 10);
+
+  // Accessibility: the mic controls must be announced by a screen reader.
+  check('mic open button has an aria-label', ((await page.locator('#micUse').getAttribute('aria-label')) || '').length > 3);
+  check('mic open button exposes aria-pressed', (await page.locator('#micUse').getAttribute('aria-pressed')) === 'false');
+  check('mic status is a polite live region', (await page.locator('#micStatus').getAttribute('aria-live')) === 'polite'
+    && (await page.locator('#micStatus').getAttribute('role')) === 'status');
+  check('mic level is a polite live region', (await page.locator('#micLevel').getAttribute('aria-live')) === 'polite'
+    && (await page.locator('#micLevel').getAttribute('role')) === 'status');
+  check('mic select is labelled', !!((await page.locator('#micSelect').getAttribute('aria-labelledby')) || ''));
+
+  // Opening the mic for real: the status must switch to the running state and the
+  // level meter must read a real signal — not merely "some text exists".
+  check('mic open/close control present', (await page.locator('#micUse').count()) === 1 && (await page.locator('#micLevel').count()) === 1);
+  await page.click('#micUse');
+  await page.waitForTimeout(600);
+  const micStatus = await page.locator('#micStatus').innerText();
+  const micLevel = await page.locator('#micLevel').innerText();
+  const micMeter = await page.locator('#micMeter').innerText();
+  const micVal = Number(await page.locator('#micMeter').getAttribute('aria-valuenow'));
+  check('mic actually opened (status reports running)', /🟢|شغال/.test(micStatus) && /🟢|شغال/.test(micLevel),
+    'status=' + micStatus.slice(0, 80) + ' | level=' + micLevel.slice(0, 80));
+  check('mic level meter reads a real signal (>0%)', micVal > 0, 'valuenow=' + micVal + ' meter=' + micMeter);
+  check('mic open button reports pressed state', (await page.locator('#micUse').getAttribute('aria-pressed')) === 'true');
+  check('mic open button label switched to stop', ((await page.locator('#micUse').getAttribute('aria-label')) || '').includes('قف'));
+
+  // Closing it again must release the stream and reset the button state.
+  await page.click('#micUse');
+  await page.waitForTimeout(300);
+  check('mic closes again', (await page.locator('#micLevel').innerText()).includes('مفيش ميك مفتوح'));
+  check('mic open button resets pressed state', (await page.locator('#micUse').getAttribute('aria-pressed')) === 'false');
+  check('mic open button label reset to open', ((await page.locator('#micUse').getAttribute('aria-label')) || '').includes('افتح'));
 
   check('no uncaught page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 

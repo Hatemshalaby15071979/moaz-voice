@@ -39,7 +39,7 @@ global.prompt = () => null;
 global.addEventListener = () => {};
 
 // expose internals for tests
-const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure, parseTaskCommand, handleTaskCommand, renderTasks, fileKindFromInput, micDeviceOptions, pickDefaultMic };\n';
+const patched = code + '\n;globalThis.__nv = { KB, evaluate, whereIStand, dailyBrief, nextStep, fullPlan, marketContext, parseMetaCsv, waUrl, state, defaultState, PLAN_PHASES, FREE_MODELS, geminiCall, explainFailure, parseTaskCommand, handleTaskCommand, renderTasks, fileKindFromInput, micDeviceOptions, pickDefaultMic, micLevelPct, micLabelsLocked, micErrorKind, isIOSPlatform, micMobileGuidance };\n';
 (0, eval)(patched);
 const nv = globalThis.__nv;
 
@@ -210,6 +210,43 @@ t('pickDefaultMic(): prefers deviceId=default, else first input, else null', () 
 t('state.mic defaults to system default (auto)', () => {
   assert.strictEqual(nv.defaultState().mic.deviceId, 'default');
   assert.strictEqual(nv.defaultState().mic.auto, true);
+});
+
+t('micLevelPct(): silent=0, loud clamps to 100, empty=0', () => {
+  assert.strictEqual(nv.micLevelPct(new Uint8Array(1024).fill(128)), 0); // silent
+  assert.strictEqual(nv.micLevelPct(new Uint8Array(1024).fill(0)), 100); // max negative
+  assert.strictEqual(nv.micLevelPct(new Uint8Array(1024).fill(255)), 100); // max positive
+  assert.strictEqual(nv.micLevelPct(null), 0);
+});
+
+t('micLabelsLocked(): true while the browser hides device labels', () => {
+  assert.strictEqual(nv.micLabelsLocked([{ kind: 'audioinput', deviceId: 'a', label: '' }]), true);
+  assert.strictEqual(nv.micLabelsLocked([{ kind: 'audioinput', deviceId: 'a', label: '   ' }]), true);
+  assert.strictEqual(nv.micLabelsLocked([{ kind: 'audioinput', deviceId: 'a', label: 'Laptop Mic' }]), false);
+  assert.strictEqual(nv.micLabelsLocked([]), false); // no inputs -> nothing is locked
+  assert.strictEqual(nv.micLabelsLocked([{ kind: 'videoinput', label: '' }]), false);
+});
+
+t('micErrorKind(): classifies getUserMedia rejections', () => {
+  assert.strictEqual(nv.micErrorKind({ name: 'NotAllowedError' }), 'denied');
+  assert.strictEqual(nv.micErrorKind({ name: 'SecurityError' }), 'denied');
+  assert.strictEqual(nv.micErrorKind({ name: 'NotFoundError' }), 'no-device');
+  assert.strictEqual(nv.micErrorKind({ name: 'NotReadableError' }), 'in-use');
+  assert.strictEqual(nv.micErrorKind({ name: 'OverconstrainedError' }), 'unavailable');
+  assert.strictEqual(nv.micErrorKind({ name: 'WhateverError' }), 'unknown');
+  assert.strictEqual(nv.micErrorKind(null), 'unknown');
+});
+
+t('isIOSPlatform(): detects iPhone/iPad UAs', () => {
+  assert.strictEqual(nv.isIOSPlatform('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'iPhone'), true);
+  assert.strictEqual(nv.isIOSPlatform('Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X)', 'iPad'), true);
+  assert.strictEqual(nv.isIOSPlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32'), false);
+  assert.strictEqual(nv.isIOSPlatform('Mozilla/5.0 (X11; Linux x86_64)', 'Linux x86_64'), false);
+});
+
+t('micMobileGuidance(): iOS gets a note, desktop gets none', () => {
+  assert.match(nv.micMobileGuidance('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'iPhone'), /iPhone\/iPad/);
+  assert.strictEqual(nv.micMobileGuidance('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32'), '');
 });
 
 // ---- Gemini free-tier model fallback tests ----
