@@ -1,6 +1,31 @@
-# Moaz Voice — Windows one-click edition (rebuild of app v2.3.0)
+# Moaz Voice v3.1.0 — Windows one-click edition
 
 **Live app (works in any browser):** https://hatemshalaby15071979.github.io/moaz-voice/
+
+> This release bundles app build **2.3.0**. The `v3.x` line tracks the
+> downloadable Windows one-click edition; the app's own `package.json` tracks
+> the bundled app build.
+
+## What's new in v3.1.0
+
+**Open and monitor a microphone from the app** (Settings → ⚙️ الإعدادات):
+
+- A **«افتح الميك ده»** button opens the chosen input device via `getUserMedia`
+  and shows a **live level meter**. The device list refreshes on plug/unplug,
+  and the choice is remembered.
+- **No permission prompt when the app opens.** Detection only *enumerates*
+  devices; the browser asks for the microphone only when you press the button.
+- **Accessible**: the button carries a live `aria-label` and `aria-pressed`, and
+  the status/level boxes are `role="status"` `aria-live="polite"` live regions,
+  so opening and closing the mic is announced to screen readers. Native
+  `<button>`/`<select>` — Tab to them, Space/Enter to activate.
+- **The microphone is released when you close the tab**, instead of staying live.
+- Clear per-reason error messages when the mic can't be opened (denied, no
+  device, device busy), plus dedicated iPhone/iPad guidance.
+
+Also in this release: the always-dark theme, voice-driven tasks, record
+buttons, search/file routing and the release-sync work from the previous
+builds.
 
 ## Windows — one click
 
@@ -16,6 +41,7 @@ inside one 3 MB HTML file.
 ## What Moaz can do immediately (no key / offline)
 
 - Talk naturally to the agent in Egyptian Arabic; it listens and answers by voice.
+- Open a chosen microphone and watch its level in the Settings tab.
 - "صرفت 1500" → "الرد 4 دقائق" → it evaluates and asks for approval.
 - Daily brief, where-I-stand, next step, 6-chapter plan, 2027 Egypt market intel.
 - Lead triage with one-tap WhatsApp, Meta Ads CSV import, decision log,
