@@ -1,4 +1,4 @@
-# Moaz Voice v3.0.0 — Windows one-click edition
+# Moaz Voice — Windows one-click edition (rebuild of app v2.3.0)
 
 **Live app (works in any browser):** https://hatemshalaby15071979.github.io/moaz-voice/
 
@@ -37,8 +37,23 @@ with no cost. An APK can be produced free via PWABuilder or Capacitor if needed.
 
 ## Verification
 
-- 15 logic tests + 26 real-browser E2E checks (conversation, neural TTS endpoint,
-  real audio playback, offline fallback) — all green.
-- Single-file Windows build tested from `file://` in Chrome: audio clips play,
-  no console errors.
+- 33 logic tests + 52 Node E2E checks + 44 Python E2E checks (conversation,
+  neural TTS endpoint, real audio playback, offline fallback, mic open/close
+  with a synthetic microphone, ARIA states) — all green.
+- The mic checks were mutation-tested: forcing `getUserMedia` to fail makes the
+  suite fail loudly instead of passing on placeholder text.
+- Single-file Windows build tested from `file://` in Chrome: mic card and ARIA
+  attributes present, audio clips play, no console errors.
 - CI + GitHub Pages deploy green on every push.
+
+## Microphone notes (honest limits)
+
+- Opening the app **does not** ask for microphone permission. The browser asks
+  only when Moaz presses «افتح الميك ده».
+- On iPhone/iPad the permission prompt requires a real tap and an HTTPS (or
+  localhost) page; the app shows that guidance in the Settings tab.
+- The level meter is a **relative** indicator, not a dBFS reading.
+- Speech recognition always uses the **system default** microphone — the
+  browser's `SpeechRecognition` does not accept a `deviceId`, so choosing a mic
+  changes playback and the level meter only.
+

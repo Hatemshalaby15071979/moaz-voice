@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
-<meta name="theme-color" content="#F4F1EA" />
+<meta name="theme-color" content="#0B0F14" />
+<meta name="color-scheme" content="dark" />
 <meta name="description" content="Moaz Voice — وكيلك الصوتي لحملة Nile Real Estate. كل حاجة على قد إيدك: اسمع، اطلب، افهم، واترك عينيك ترتاح." />
 
 
@@ -19,7 +20,8 @@
    MOAZ VOICE — v2 visual language (full redesign)
    ---------------------------------------------------------------------
    Design principles for Moaz (severe eye fatigue, numbers hard to read):
-   1. LIGHT "PAPER" base — low glare, easy on the eyes (not black-on-black)
+   1. DARK theme, ALWAYS — deep near-black-blue base (never pure #000), high-contrast
+       bright accents, colored big numbers. Hardcoded dark; never follows OS light mode.
    2. Cairo/Tajawal Arabic-first typography, 20px base, XL toggle → 24px
    3. Numbers ALWAYS colored + big: green=in-band, amber=warn, red=breach
    4. Every primary action is a 56px+ tap target
@@ -29,23 +31,24 @@
    7. A permanent Settings tab = the old hidden "vault" done properly
    ===================================================================== */
 :root {
-  --bg: #F4F1EA;          /* warm paper */
-  --bg-2: #EDE9E0;
-  --card: #FFFFFF;
-  --line: #D8D2C4;
-  --ink: #1E2229;
-  --ink-2: #5A6170;
-  --teal: #0E7C6B;       /* primary accent — Nile/teal */
-  --teal-soft: #DFF3EF;
-  --gold: #C9932A;       /* highlight */
-  --gold-soft: #F8EBCB;
-  --green: #1E8A4C; --green-soft: #DFF3E4;
-  --amber: #B35309; --amber-soft: #FBE9D2;
-  --red: #B3261E;   --red-soft: #FBDAD6;
-  --blue: #1D4ED8;  --blue-soft: #DCE7FB;
+  /* DARK theme (always). Deep near-black base, not pure #000 — easier on fatigued eyes. */
+  --bg: #0B0F14;
+  --bg-2: #141B23;
+  --card: #10161E;
+  --line: #26303B;
+  --ink: #E6EDF3;       /* primary text (light) */
+  --ink-2: #9AA7B4;    /* muted text */
+  --teal: #2EC4B6;      /* primary accent — Nile/teal, bright for dark */
+  --teal-soft: #0E3A35;
+  --gold: #F0B429;      /* highlight */
+  --gold-soft: #3A3116;
+  --green: #3FB96B; --green-soft: #12351F;
+  --amber: #F5A623; --amber-soft: #3A2C14;
+  --red: #F0544F;   --red-soft: #3A1A18;
+  --blue: #4C9AF5;  --blue-soft: #16263F;
   --radius: 18px;
   --font: 20px;
-  --shadow: 0 2px 14px rgba(30,34,41,.06);
+  --shadow: 0 2px 14px rgba(0,0,0,.45);
 }
 html.xl { --font: 24px; }
 * { box-sizing: border-box; }
@@ -109,7 +112,7 @@ header {
 /* ---------- orb ---------- */
 .orb {
   width: 200px; height: 200px; border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fff, var(--teal-soft));
+  background: radial-gradient(circle at 30% 30%, #CFF6EC, var(--teal-soft));
   border: 4px solid var(--teal); margin: 20px auto; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   box-shadow: 0 10px 40px rgba(14,124,107,.25);
@@ -176,7 +179,7 @@ label.lbl { font-size: .72em; font-weight: 800; color: var(--ink-2); display: bl
 nav.bottom {
   position: fixed; bottom: 0; inset-inline: 0; z-index: 40; background: var(--card);
   border-top: 2px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px;
-  box-shadow: 0 -4px 20px rgba(30,34,41,.08);
+  box-shadow: 0 -4px 20px rgba(0,0,0,.5);
 }
 nav.bottom button {
   min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -189,7 +192,7 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
 /* toast */
 #toast {
   position: fixed; top: 78px; inset-inline: 0; margin-inline: auto; width: min(480px, 90vw);
-  z-index: 60; background: var(--ink); color: #fff; font-weight: 700; padding: 12px 18px;
+  z-index: 60; background: var(--card); color: var(--ink); border: 2px solid var(--teal); font-weight: 700; padding: 12px 18px;
   border-radius: 16px; font-size: .8em; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.25);
 }
 
@@ -262,6 +265,9 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       </div>
       <p class="muted" style="margin-top:8px">دا كلام عادي — قولي اللي في بالك بالعامية، وهسمعك وأرد عليك بصوت طبيعي.<br>
         لو حابب تبدأ بسرعة، قول: <b>"ملخص النهاردة"</b> أو <b>"إيه الخطوة الجاية؟"</b></p>
+      <div style="margin-top:10px">
+        <button id="qMarket" class="btn-sm">📈 سوق 2027</button>
+      </div>
     </div>
 
     <div class="card">
@@ -273,7 +279,14 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       <form id="chatForm" class="type-line" style="margin-top:10px">
         <input id="chatIn" type="text" class="inp" placeholder="اكتب أو استعمل الميكروفون..." autocomplete="off" />
         <button type="submit" class="btn-primary">إرسال</button>
+        <button id="recBtn" type="button" class="btn-primary">🎙️ تسجيل</button>
       </form>
+    </div>
+
+    <div class="card">
+      <div class="shead"><h2>المهام الشخصية والتعليمية</h2></div>
+      <div id="taskList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+      <p class="muted" style="margin-top:8px">اتكلم بصوتك: "أضف مهمة اشتراك من السنة" أو "تعلم عن الذكاء الاصطناعي" أو "أكّل المهمة الأولى" أو "اعرض المهام".</p>
     </div>
   </section>
 
@@ -429,6 +442,28 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
     </div>
 
     <div class="card">
+      <h2 style="color:var(--teal);font-weight:900;font-size:1em">🎙️ الميكروفون — كشف تلقائي + فتح فعلي</h2>
+      <p class="muted">التطبيق بيدور على الميكروفون تلقائيًا — لابتوب أو موبايل — في أي متصفح إنترنت، والقائمة بتتحدّث فور أي توصيل/فصل. اختار ميك وبعدين اضغط «افتح الميك ده» — التطبيق هيفتحه فعليًا (getUserMedia) ويظبطلك مستوى الصوت لحظيًا. <b>التطبيق مش بيطلب إذن الميكروفون لما يفتح</b> — الإذن بيتطلب أول مرة تضغط «افتح الميك ده» أو «🔄» بس.</p>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <div>
+          <span class="lbl" id="micSelectLbl">الميكروفون (Auto-detect)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="micSelect" class="inp" style="flex:1;min-width:180px" aria-labelledby="micSelectLbl" aria-describedby="micNote">
+              <option value="default">الافتراضي للنظام (Auto)</option>
+            </select>
+            <button id="micRefresh" type="button" class="btn-sm" title="إعادة كشف الميكروفونات — أول مرة هيسأل عن إذن الميك" aria-label="إعادة كشف الميكروفونات — أول مرة هيسأل عن إذن الميك">🔄</button>
+            <button id="micUse" type="button" class="btn-sm" aria-pressed="false" aria-label="افتح الميكروفون">🔊 افتح الميك ده</button>
+          </div>
+        </div>
+        <div id="micLevel" class="conn-box muted" role="status" aria-live="polite" aria-atomic="true">🔇 مفيش ميك مفتوح دلوقتي — اضغط «افتح الميك ده».</div>
+        <div id="micMeter" class="conn-box muted" role="meter" aria-label="مستوى صوت الميكروفون (مؤشر نسبي)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="display:none"></div>
+        <div id="micStatus" class="conn-box muted" role="status" aria-live="polite" aria-atomic="true">⏳ بيدور على الميكروفونات...</div>
+        <div id="micNote" class="muted small">ℹ️ اختيار الميك بيأثر على فتح الميك ومستوى الصوت بس — التعرف على الكلام (STT) بيستخدم الميك الافتراضي للنظام لإن المتصفح مابيقبلش deviceId في SpeechRecognition.</div>
+        <div id="micMobileNote" class="muted small" hidden></div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2 style="color:var(--teal);font-weight:900;font-size:1em">🧠 مهام الوكيل</h2>
       <p class="muted">الوكيل يقدر يعمل حركات فعلية — كل حركة بتتسجل في القرار. الاختيار بـ prompts عشان مش محتاج نافذة منبثقة.</p>
       <div class="qacts" style="margin-top:10px">
@@ -440,7 +475,8 @@ nav.bottom button.on { background: var(--teal-soft); color: var(--teal); border-
       <div style="margin-top:10px">
         <span class="lbl">اكتب طلب الوكيل</span>
         <div style="display:flex;gap:8px">
-          <input id="actIn" type="text" class="inp" placeholder="مثال: قارن CPL R5 بحماة مركب وان">
+          <input id="actIn" type="text" class="inp" placeholder="مثال: قارن CPL R5 بحماة مركب وان — أو سجل بحث/file بالتسجيل">
+          <button id="actRec" type="button" class="btn-primary">🎙️</button>
           <button id="actGo" class="btn-primary">نفّذ</button>
         </div>
       </div>
@@ -581,6 +617,8 @@ function defaultState() {
     activeModel: '',       // last model that actually answered
     campaign: { dailyBudget: 1500, spentToday: 0, replyMin: 0, status: 'ACTIVE', loopCycle: 0 },
     plan: JSON.parse(JSON.stringify(PLAN_PHASES)),
+    tasks: [],
+    mic: { deviceId: 'default', auto: true },
     leads: [
       { id: 'l1', name: 'هشام الدين', phone: '01015470360', compound: 'R5 Villas', tier: 'A', note: 'طلب معاينة الجمعة', time: '10:15' },
       { id: 'l2', name: 'ناديا سمير', phone: '01001001938', compound: 'Compound One', tier: 'B', note: 'سألت عن خطة دفع 2 غرفة', time: '11:40' },
@@ -849,6 +887,263 @@ function resetMicUI(){
   document.getElementById('dimLbl').textContent = 'اضغط وتكلم';
 }
 
+/* ---------- voice recording (record buttons) ---------- */
+let recBtnListening = false;
+let actRecActive = false;
+function startRecording(cb){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('الميكروفون غير مدعوم في المتصفح ده — اكتب أو استعمل الزر...'); return false; }
+  const rec = new SR();
+  rec.lang = state.voiceLang === 'ar-EG' ? 'ar-EG' : 'en-US';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.onresult = (e) => {
+    const t = ((e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '').trim();
+    if (cb) cb(t);
+    try { rec.stop(); } catch (_e) { /* ignore */ }
+  };
+  rec.onerror = () => { toast('خطأ في الميكروفون أو إذن محظور.'); };
+  rec.onend = () => {};
+  try { rec.start(); return true; } catch (err) { toast('تعذر بدء التسجيل: ' + err.message); return false; }
+}
+function routeActionInput(t){
+  const low = String(t || '').toLowerCase();
+  if (low.includes('ملف')) { actFile(); return; }
+  if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور') || low.includes('سعر')) { actSearch(); return; }
+  converse(t);
+}
+
+/* ---------- mic auto-detection: find the default mic (laptop + mobile, any browser) ----------
+   Auto-detects on load and re-detects on plug/unplug. enumerateDevices() on its own
+   NEVER prompts the user: it lists the inputs but their *labels* stay locked until the
+   browser has been granted mic permission. So the brief stopped getUserMedia that unlocks
+   the labels runs ONLY from an explicit user gesture (opening the mic) — never on page
+   load, which would ambush first-time users with a permission dialog.
+   The pure helpers (micDeviceOptions / pickDefaultMic / micLevelPct / micLabelsLocked /
+   micErrorKind / isIOSPlatform) are unit-tested in test/run-tests.js. */
+let micDevices = [];
+let micStream = null, micLevelTimer = null, micAudioCtx = null, micAnalyser = null;
+let micOpening = false;
+const MIC_BTN_OPEN = '🔊 افتح الميك ده';
+const MIC_BTN_STOP = '⏹ اقف الميك';
+async function detectMics(){
+  const sel = document.getElementById('micSelect');
+  const status = document.getElementById('micStatus');
+  if (!sel) return;
+  renderMicMobileNote();
+  let devices = [];
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { devices = []; }
+  }
+  micDevices = devices;
+  const opts = micDeviceOptions(devices);
+  sel.innerHTML = '';
+  opts.forEach(o => {
+    const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; sel.appendChild(op);
+  });
+  const cur = state.mic && state.mic.deviceId;
+  sel.value = (cur && sel.querySelector('option[value="' + cur + '"]')) ? cur : 'default';
+  if (!status) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+    status.textContent = '⚠️ المتصفح ده مش بيدعم كشف الميكروفون — افتح التطبيق في متصفح إنترنت حديث.';
+    status.className = 'conn-box warn-bg';
+    return;
+  }
+  const inputs = devices.filter(d => d.kind === 'audioinput');
+  if (!inputs.length) {
+    status.textContent = '🔴 مفيش ميكروفون موصّل. اوصّل ميك (لابتوب أو موبايل) — التطبيق هيكتشفه فورًا.';
+    status.className = 'conn-box warn-bg';
+    return;
+  }
+  const chosen = sel.value === 'default' ? pickDefaultMic(devices)
+    : (devices.find(d => d.deviceId === sel.value) || pickDefaultMic(devices));
+  const name = (chosen && chosen.label && chosen.label.trim()) ? chosen.label.trim() : 'الافتراضي';
+  if (micLabelsLocked(devices)) {
+    status.textContent = '🔎 اتكشف ' + inputs.length + ' ميك — الأسماء هتظهر بعد ما يسمح المتصفح بالميك. اضغط «' + MIC_BTN_OPEN + '» أو «🔄» مرة واحدة، والمتصفح هيطلب الإذن وقتها.';
+    status.className = 'conn-box warn-bg';
+  } else {
+    status.textContent = '✅ اتكشف ' + inputs.length + ' ميك تلقائيًا. الميك الحالي: ' + name + '. القائمة بيتحدّث فور أي توصيل أو فصل.';
+    status.className = 'conn-box ok-bg';
+  }
+}
+function watchMicChanges(){
+  if (!navigator.mediaDevices) return;
+  try { navigator.mediaDevices.ondevicechange = detectMics; } catch (e) { /* ignore */ }
+  if (typeof navigator.mediaDevices.addEventListener === 'function') {
+    try { navigator.mediaDevices.addEventListener('devicechange', detectMics); } catch (e) { /* ignore */ }
+  }
+}
+
+/* ---------- open the chosen mic for real (getUserMedia) + live level meter ---------- */
+function setMicButton(open){
+  const b = document.getElementById('micUse');
+  if (!b) return;
+  b.textContent = open ? MIC_BTN_STOP : MIC_BTN_OPEN;
+  b.setAttribute('aria-pressed', open ? 'true' : 'false');
+  b.setAttribute('aria-label', open ? 'قف الميكروفون' : 'افتح الميكروفون');
+}
+function stopSelectedMic(){
+  if (micLevelTimer) { clearInterval(micLevelTimer); micLevelTimer = null; }
+  if (micStream) { micStream.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} }); micStream = null; }
+  if (micAudioCtx) { try { micAudioCtx.close(); } catch (e) {} micAudioCtx = null; }
+  micAnalyser = null;
+  micOpening = false;
+  const lvl = document.getElementById('micLevel');
+  if (lvl) { lvl.textContent = '🔇 مفيش ميك مفتوح دلوقتي — اضغط «' + MIC_BTN_OPEN + '».'; lvl.className = 'conn-box muted'; }
+  const mtr = document.getElementById('micMeter');
+  if (mtr) { mtr.style.display = 'none'; mtr.textContent = ''; mtr.setAttribute('aria-valuenow', '0'); }
+  setMicButton(false);
+}
+async function useSelectedMic(){
+  const sel = document.getElementById('micSelect');
+  const val = sel ? sel.value : 'default';
+  if (micStream) { stopSelectedMic(); return; } // toggle off
+  if (micOpening) return; // a getUserMedia call is already in flight
+  const lvl = document.getElementById('micLevel');
+  const st = document.getElementById('micStatus');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (st) { st.textContent = '⚠️ المتصفح ده مش بيدعم فتح الميكروفون (getUserMedia).'; st.className = 'conn-box warn-bg'; }
+    return;
+  }
+  micOpening = true;
+  if (lvl) { lvl.textContent = '⏳ بنفتح الميكروفون...'; lvl.className = 'conn-box muted'; }
+  const constraints = val && val !== 'default' ? { audio: { deviceId: { exact: val } } } : { audio: true };
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (e) {
+    micOpening = false;
+    if (lvl) { lvl.textContent = '🔇 مفيش ميك مفتوح دلوقتي — اضغط «' + MIC_BTN_OPEN + '».'; lvl.className = 'conn-box muted'; }
+    if (st) {
+      st.textContent = micErrorKind(e) === 'denied'
+        ? '🚫 الإذن مرفوض. اسمح بالميكروفون من إعدادات الموقع (أيقونة القفل في شريط العنوان) وارجع جرب.'
+        : '⚠️ مفيش وصول للميك ده — ممكن الإذن محظور أو الميك متوصّلش. اسمح بالإذن وارجع جرب.';
+      st.className = 'conn-box warn-bg';
+    }
+    return;
+  }
+  micStream = stream;
+  micOpening = false;
+  const mtr = document.getElementById('micMeter');
+  try {
+    micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // iOS Safari starts the context suspended unless it is resumed inside the gesture.
+    if (micAudioCtx.state === 'suspended' && micAudioCtx.resume) { try { micAudioCtx.resume(); } catch (e) {} }
+    const src = micAudioCtx.createMediaStreamSource(micStream);
+    micAnalyser = micAudioCtx.createAnalyser();
+    micAnalyser.fftSize = 1024;
+    src.connect(micAnalyser);
+    const buf = new Uint8Array(micAnalyser.fftSize);
+    if (mtr) { mtr.style.display = ''; }
+    micLevelTimer = setInterval(() => {
+      if (!micAnalyser) return;
+      micAnalyser.getByteTimeDomainData(buf);
+      const pct = micLevelPct(buf);
+      const bar = '▁▃▅▇█'.slice(0, Math.max(1, Math.round(pct / 20)));
+      if (mtr) {
+        mtr.textContent = '🎚 ' + bar + ' ' + pct + '% — مستوى نسبي (مش dBFS).';
+        mtr.className = 'conn-box ok-bg';
+        mtr.setAttribute('aria-valuenow', String(pct));
+      }
+    }, 150);
+  } catch (e) { /* analyser is optional; the stream is still open */ }
+  const name = val === 'default' ? 'الميك الافتراضي للنظام'
+    : ((sel.options && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].textContent : 'ميك محدد');
+  // Permission has been granted by now, so device labels can finally be read.
+  try { await detectMics(); } catch (e) { /* detection is best-effort */ }
+  if (lvl) { lvl.textContent = '🟢 شغال دلوقتي — اتكلم وشوف المؤشر تحت.'; lvl.className = 'conn-box ok-bg'; }
+  if (st) { st.textContent = '🟢 فتح التطبيق الميك ده فعليًا (' + name + '). اضغط «' + MIC_BTN_STOP + '» عشان تسيله.'; st.className = 'conn-box ok-bg'; }
+  setMicButton(true);
+}
+/* iOS/Safari get their own guidance line in the mic card. */
+function renderMicMobileNote(){
+  const n = document.getElementById('micMobileNote');
+  if (!n) return;
+  const g = micMobileGuidance(navigator.userAgent, navigator.platform);
+  n.textContent = g;
+  n.hidden = !g;
+}
+/* Closing the tab (or navigating away / backgrounding on mobile) must release the mic
+   tracks — otherwise the capture stays live until the page process dies. */
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeunload', stopSelectedMic);
+  window.addEventListener('pagehide', stopSelectedMic);
+}
+
+/* ---------- tasks (personal + learning, voice-driven) ---------- */
+function parseTaskCommand(text){
+  const t = String(text||'').trim();
+  if (!t) return null;
+  // add: "أضف مهمة اشتراك من السنة" | "أنشئ مهمة تعلم عن الذكاء" | "سجل مهمة ..."
+  if (/^(أضف|أنشئ|سجل)\s+مهمة/.test(t)) {
+    const rest = t.replace(/^(أضف|أنشئ|سجل)\s+مهمة\s*/i, '').trim();
+    if (!rest) return null;
+    const kind = /(تعلم|تعليم|درس)/i.test(rest) ? 'learning' : 'personal';
+    return { type: 'add', task: { text: rest, kind } };
+  }
+  // learning task: "تعلم عن X" | "تعليم عن X" | "درس X"
+  if (/^(تعلم|تعليم|درس)(\s+عن)?\s+/.test(t)) {
+    const rest = t.replace(/^(تعلم|تعليم|درس)\s*(عن)?\s*/i, '').trim();
+    if (rest) return { type: 'add', task: { text: rest, kind: 'learning' } };
+  }
+  // complete: "أكّل المهمة" | "أكّل أول" | "أكّل <name>" | "أنهي المهمة" | "وافق"
+  if (/(أكّل|أنهي|وافق|اعمل)/.test(t) && /(مهمة|أول|واحدة|هذه|الأول)/.test(t)) {
+    return { type: 'complete' };
+  }
+  // list: "اعرض المهام" | "قائمة المهام" | "كم المهام" | "ماذا عليك اليوم"
+  if (/^(اعرض|قائمة|شوف|كم|ماذا عليك اليوم)/.test(t)) return { type: 'list' };
+  return null;
+}
+function handleTaskCommand(raw){
+  const cmd = parseTaskCommand(raw);
+  if (!cmd) return false;
+  if (cmd.type === 'add') {
+    const task = { id: 't' + Date.now() + '_' + Math.floor(Math.random()*10000), text: cmd.task.text, kind: cmd.task.kind, done: false };
+    if (!Array.isArray(state.tasks)) state.tasks = [];
+    state.tasks.push(task); save(); renderTasks();
+    const msg = `تم إنشاء المهمة (${cmd.task.kind === 'learning' ? 'تعليمية' : 'شخصية'}): ${task.text}`;
+    pushChat('agent', msg);
+    speak(msg, true);
+    return true;
+  }
+  if (cmd.type === 'complete') {
+    const open = (state.tasks || []).filter(t => !t.done);
+    if (!open.length) {
+      const msg = 'مفيش مهمة مفتوحة يا Moaz.';
+      pushChat('agent', msg); speak(msg, true); return true;
+    }
+    open[0].done = true; save(); renderTasks();
+    const msg = `تم إنجاز المهمة: ${open[0].text}`;
+    pushChat('agent', msg); speak(msg, true);
+    return true;
+  }
+  // list
+  const tasks = state.tasks || [];
+  const open = tasks.filter(t => !t.done);
+  const done = tasks.filter(t => t.done);
+  const parts = [];
+  if (open.length) parts.push('المفتوحة: ' + open.map(t => t.text).join('، '));
+  if (done.length) parts.push('المكتملة: ' + done.map(t => t.text).join('، '));
+  if (!parts.length) parts.push('لسه مفيش مهام — أضف واحدة.');
+  const msg = `عندك ${open.length} مهمة مفتوحة و${done.length} مكتملة. ${parts.join(' · ')}`;
+  pushChat('agent', msg); speak(msg, true); renderTasks();
+  return true;
+}
+function renderTasks(){
+  const el = document.getElementById('taskList');
+  if (!el) return;
+  el.innerHTML = '';
+  const tasks = state.tasks || [];
+  if (!tasks.length) { el.innerHTML = '<span class="muted">لسه مفيش مهام — أضف واحدة بالتسجيل أو بالكلام.</span>'; return; }
+  tasks.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.cssText = 'padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg-2)';
+    div.innerHTML = `<span class="chip ${t.done ? 'C' : 'A'}">${t.done ? '✅' : '⏳'}</span> <span>${escapeHtml(t.text)}</span> <span class="muted" style="font-size:.75em">(${t.kind})</span>`;
+    el.appendChild(div);
+  });
+}
+
 /* ---------- offline campaign brain ---------- */
 function evaluate(){
   const c = state.campaign;
@@ -1072,6 +1367,9 @@ function converse(text){
   const low = raw.toLowerCase();
   const nums = (raw.match(/\d+/g) || []).map(Number);
 
+  // tasks (personal + learning) are command-driven, voice or typed
+  if (handleTaskCommand(raw)) return;
+
   // numbers about spend / reply time -> a real multi-turn check-in
   if (nums.length && (low.includes('صرف') || low.includes('مصرف') || low.includes(' spending') || low.includes('فلوس'))) {
     state.campaign.spentToday = nums[0]; save(); renderPulse();
@@ -1110,6 +1408,7 @@ function converse(text){
     agentSays(hot.length ? `عندك ${hot.length} عميل ساخن يا Moaz.` : 'لسه مفيش عملاء ساخنين يا Moaz.', null, [], 'تحب أسجّل عميل جديد؟'); sayLeads(); return;
   }
   if (low.includes('ابحث') || low.includes('بحث') || low.includes('دور')) { document.getElementById('actIn').value = raw; actSearch(); return; }
+  if (low.includes('ملف')) { document.getElementById('actIn').value = raw; actFile(); return; }
   if (low.includes('تقرير') || low.includes('ملخص الحملة')) { actReport(); return; }
   if (low.includes('صوت') || low.includes('اسمع') || low.includes('مساعد')) { agentSays('أنا هنا يا موز. قولي إيه اللي شاغلك؟', 'ask_open', [], 'قولي إيه اللي شاغلك في الحملة؟'); return; }
 
@@ -1220,10 +1519,80 @@ function parseMetaCsv(text){
 }
 
 /* ---------- agent actions ---------- */
+function fileKindFromInput(text){
+  if (!text) return null;
+  if (/csv|excel|leads|عملاء/i.test(text)) return '1';
+  if (/تقرير|نصي|report/i.test(text)) return '2';
+  if (/json/i.test(text)) return '3';
+  return null;
+}
+/* ---------- mic auto-detection (pure, unit-testable helpers) ---------- */
+function micDeviceOptions(devices){
+  const list = Array.isArray(devices) ? devices : [];
+  const inputs = list.filter(d => d && d.kind === 'audioinput');
+  const opts = [];
+  if (!inputs.some(d => d.deviceId === 'default')) opts.push({ value: 'default', label: 'الافتراضي للنظام (Auto)' });
+  inputs.forEach((d, i) => {
+    const label = (d.label && d.label.trim()) || ('ميكروفون ' + (i + 1));
+    opts.push({ value: d.deviceId, label: d.deviceId === 'default' ? ('الافتراضي للنظام — ' + label) : label });
+  });
+  return opts;
+}
+function pickDefaultMic(devices){
+  const inputs = (Array.isArray(devices) ? devices : []).filter(d => d && d.kind === 'audioinput');
+  return inputs.find(d => d.deviceId === 'default') || inputs[0] || null;
+}
+/* RMS level (0–100%) from a Web Audio time-domain buffer (0–255). Pure + unit-tested.
+   This is a RELATIVE meter (empirical RMS × 300, clamped) — not a calibrated dBFS reading:
+   it shows "is there sound and how loud relative to this session", nothing more. */
+function micLevelPct(buf){
+  if (!buf || !buf.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; sum += x * x; }
+  const rms = Math.sqrt(sum / buf.length);
+  return Math.max(0, Math.min(100, Math.round(rms * 300)));
+}
+/* True while the browser still hides device labels (i.e. mic permission not granted yet). */
+function micLabelsLocked(devices){
+  const inputs = (Array.isArray(devices) ? devices : []).filter(d => d && d.kind === 'audioinput');
+  return inputs.some(d => !d.label || !String(d.label).trim());
+}
+/* Classify a getUserMedia rejection so the UI can say WHY it failed. */
+function micErrorKind(err){
+  const n = (err && (err.name || err.code)) || '';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') return 'denied';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'no-device';
+  if (n === 'NotReadableError' || n === 'TrackStartError') return 'in-use';
+  if (n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError') return 'unavailable';
+  return 'unknown';
+}
+/* iOS Safari (and iPadOS in desktop mode) needs a user gesture for getUserMedia and
+   rejects the generic {audio:true} shape more aggressively. */
+function isIOSPlatform(ua, platform){
+  const u = String(ua || '');
+  if (/iPad|iPhone|iPod/.test(u)) return true;
+  const p = String(platform || '');
+  if (p === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1) return true; // iPadOS desktop UA
+  return false;
+}
+/* Guidance shown in the UI on iOS, where the mic rules differ. */
+function micMobileGuidance(ua, platform){
+  if (!isIOSPlatform(ua, platform)) return '';
+  return '📱 على iPhone/iPad: افتح الميك من ضغطة على الزر نفسه (المتصفح مش بيسمح بفتح الميك من غير لمسة)، ولازم الموقع يكون على HTTPS. اضغط «' + MIC_BTN_OPEN + '» ولما يسألك المتصفح اسمح.';
+}
 function actSearch(){
-  const out = document.getElementById('actOut');
-  const q = document.getElementById('actIn').value.trim() || prompt('اكتب موضوع البحث يا Moaz (مثال: أسعار فيلات R5 دلوقتي):');
+  const el = document.getElementById('actIn');
+  let q = el.value.trim();
+  if (!q) {
+    // no typed query: record the search topic by voice (record button support)
+    if (startRecording(t => { q = t; runSearch(q); })) return;
+    q = prompt('اكتب موضوع البحث يا Moaz (مثال: أسعار فيلات R5 دلوقتي):');
+  }
   if (!q) return;
+  runSearch(q);
+}
+function runSearch(q){
+  const out = document.getElementById('actOut');
   const url = 'https://www.google.com/search?q=' + encodeURIComponent(q);
   out.innerHTML = `🔍 بحث على الويب: <b>${escapeHtml(q)}</b><br><a href="${url}" target="_blank" rel="noopener">فتح النتائج في نافذة جديدة</a> — هقرألك الملخص لو Gemini متصل.`;
   say('search_open', [q]);
@@ -1235,8 +1604,12 @@ function actSearch(){
 
 function actFile(){
   const out = document.getElementById('actOut');
-  const kind = prompt('اختار نوع الملف يا Moaz: 1) Excel (CSV) لعملائك  2) تقرير نصي  3) JSON نسخة:');
-  if (!kind) return;
+  let kind = fileKindFromInput(document.getElementById('actIn').value.trim());
+  if (!kind) {
+    // no typed kind: record the file request by voice (record button support)
+    if (startRecording(t => { document.getElementById('actIn').value = t; actFile(); })) return;
+    kind = '1';
+  }
   let blob, name;
   if (kind === '1') {
     const rows = [['اسم', 'هاتف', 'مجمع', 'مستوى', 'ملاحظة'], ...state.leads.map(l => [l.name, l.phone || '', l.compound, l.tier, l.note || ''])];
@@ -1284,13 +1657,13 @@ async function setPin(){
 async function unlock(){
   const pin = document.getElementById('unlockPin').value.trim();
   const env = JSON.parse(localStorage.getItem(ESK) || 'null');
-  if (!env) { hidePin(); state = defaultState(); load(); renderAll(); return; }
+  if (!env) { hidePin(); state = defaultState(); load(); renderAll(); detectMics(); return; }
   try {
     const key = await deriveKey(pin, b64d(env.salt));
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, key, b64d(env.ct));
     state = JSON.parse(new TextDecoder().decode(pt));
     activePin = pin;
-    hidePin(); renderAll(); say('pin_open');
+    hidePin(); renderAll(); detectMics(); say('pin_open');
   } catch (e) { document.getElementById('pinErr').classList.remove('hidden'); }
 }
 function showPin(){ const s = document.getElementById('pinScreen'); s.classList.remove('hidden'); s.style.display = 'flex'; }
@@ -1316,13 +1689,15 @@ function applyA11y(){
   const ms = document.getElementById('gemModel');
   if (ms) ms.value = state.gemModel || 'auto';
   document.getElementById('ttsEngine').value = state.ttsEngine;
+  const msel = document.getElementById('micSelect');
+  if (msel && msel.querySelector('option[value="' + ((state.mic && state.mic.deviceId) || 'default') + '"]')) msel.value = (state.mic && state.mic.deviceId) || 'default';
   const note = document.getElementById('voiceNote');
   note.textContent = state.gemKey && state.ttsEngine === 'neural'
     ? 'شغال بصوت Gemini 3.8 Flash TTS — صوت استوديو بالعامية المصرية من ميزانيتك المجانية (بدون بطاقة).'
     : 'شغال بالملفات العربية المحمّلة — الاحتياطي بدون إنترنت أو مفتاح.';
 }
 
-function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); }
+function renderAll(){ applyA11y(); agentStatus(); renderChat(); renderPulse(); renderLeads(); renderTasks(); }
 
 /* ---------- defensive event binding (a missing DOM id must never kill boot) ---------- */
 function on(id, event, handler){
@@ -1349,6 +1724,33 @@ document.querySelectorAll('nav.bottom button').forEach(b => {
 on('orb', 'click', startMic);
 on('dimOrb', 'click', startMic);
 on('replay', 'click', () => { const last = [...state.chat].reverse().find(m => m.role === 'agent'); if (last) speak(last.text, true); });
+on('qMarket', 'click', () => converse('سوق 2027'));
+
+/* record button: capture speech and send it to the agent (chat input not required) */
+on('recBtn', 'click', () => {
+  if (recBtnListening) { recBtnListening = false; document.getElementById('recBtn').textContent = '🎙️ تسجيل'; resetMicUI(); return; }
+  recBtnListening = true;
+  document.getElementById('recBtn').textContent = '⏹ إيقاف';
+  startRecording(t => {
+    recBtnListening = false;
+    document.getElementById('recBtn').textContent = '🎙️ تسجيل';
+    converse(t);
+  });
+});
+
+/* record button next to the agent action input: record a search query / file spec */
+on('actRec', 'click', () => {
+  if (actRecActive) { actRecActive = false; document.getElementById('actRec').textContent = '🎙️'; return; }
+  actRecActive = true;
+  document.getElementById('actRec').textContent = '⏹';
+  startRecording(t => {
+    actRecActive = false;
+    document.getElementById('actRec').textContent = '🎙️';
+    const el = document.getElementById('actIn');
+    el.value = t;
+    routeActionInput(t);
+  });
+});
 
 on('chatForm', 'submit', e => {
   e.preventDefault();
@@ -1371,6 +1773,9 @@ on('ttsEngine', 'change', e => { state.ttsEngine = e.target.value; save(); apply
 on('vLang', 'change', e => { state.voiceLang = e.target.value; save(); applyA11y(); say(e.target.value === 'ar-EG' ? 'voice_ar' : 'voice_en'); });
 on('rateR', 'input', e => { state.voiceRate = Number(e.target.value); document.getElementById('rateV').textContent = e.target.value; save(); });
 on('pitchR', 'input', e => { state.voicePitch = Number(e.target.value); document.getElementById('pitchV').textContent = e.target.value; save(); });
+on('micSelect', 'change', e => { state.mic = state.mic || { deviceId: 'default' }; state.mic.deviceId = e.target.value; state.mic.auto = e.target.value === 'default'; save(); });
+on('micRefresh', 'click', () => { detectMics(); });
+on('micUse', 'click', () => { useSelectedMic(); });
 on('testVoice', 'click', () => {
   const s = state.voiceLang === 'ar-EG'
     ? 'أهلًا يا Moaz. أنا Moaz Voice، هساعدك حملة Nile Real Estate خطوة بخطوة وعينك مرتاحة. لو سمعتني بالعربي، تمام.'
@@ -1476,6 +1881,8 @@ on('csvIn', 'change', e => {
   load();
   loadVoice().finally(() => {
     renderAll();
+    // Detection only enumerates devices — it never asks for the microphone on load.
+    detectMics(); watchMicChanges();
     if (!localStorage.getItem(LSK)) { say('greet'); agentPrompt('قولي يا موز، إيه اللي شاغلك في الحملة دلوقتي؟'); }
   });
 })();
