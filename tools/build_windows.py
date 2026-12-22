@@ -14,6 +14,7 @@ import base64
 import json
 import os
 import re
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
@@ -77,6 +78,16 @@ WHAT WORKS IMMEDIATELY (no key, no internet, no account)
   lead triage, Meta CSV import, decision log, encrypted PIN vault, JSON backup.
 - Just talk: "صرفت 1500" then "الرد 4 دقائق" - the agent follows up.
 
+MICROPHONE - WHAT TO EXPECT
+- Opening the app does NOT ask for microphone permission. The browser asks
+  only when you press "افتح الميك ده" in the Settings tab.
+- Picking a microphone changes playback and the level meter only. Speech
+  recognition always uses the system default mic - the browser's
+  SpeechRecognition API does not accept a device id.
+- The level meter is a relative indicator (is the mic live?), not a dBFS
+  reading.
+- Closing the tab releases the microphone automatically.
+
 OPTIONAL (best voice quality, free, no credit card)
 1. Open aistudio.google.com/app/apikey in Chrome/Edge.
 2. Sign in with a Google account, click "Create API key", copy it.
@@ -89,6 +100,7 @@ TROUBLESHOOTING
 - Voice not heard: use Chrome or Edge, allow audio, check system volume.
 - Microphone not working: allow site access when the browser asks. The
   microphone needs either localhost/HTTPS or a browser that allows file://.
+  The prompt appears only when you press "افتح الميك ده" - not on open.
 - Typing always works if the mic is unavailable.
 
 Online version / installable PWA for phone:
@@ -100,3 +112,12 @@ with open(os.path.join(DIST, 'README - START HERE.txt'), 'w', encoding='utf-8') 
 
 size = os.path.getsize(out_html)
 print(f'Built {out_html} ({size/1024/1024:.2f} MB)')
+
+# Release asset: the same three files, zipped. Built here so the archive can
+# never drift from the HTML next to it.
+zip_path = os.path.join(DIST, 'MoazVoice-Windows.zip')
+with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
+    for name in ('Moaz Voice.html', 'Moaz Voice.bat', 'README - START HERE.txt'):
+        z.write(os.path.join(DIST, name), name)
+print(f'Built {zip_path} ({os.path.getsize(zip_path)/1024/1024:.2f} MB)')
+
